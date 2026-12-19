@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratori de materials</title>
+<meta name="claude:search" content="Laboratori virtual en 3D per a 1r d'ESO: un apartat per descobrir els 19 instruments bàsics classificats per grups (per mesurar, per contenir, per a sòlids, per escalfar), amb la seva utilitat i una animació de com es fa servir cadascun, un repte de preguntes i quatre pràctiques: pesar sal amb una balança digital, mesurar 40 mL amb una proveta, escalfar aigua amb el bec Bunsen i separar sorra i aigua per filtració. Els objectes de la taula s'agafen i s'arrosseguen, els recipients s'inclinen per abocar i la sal i l'aigua cauen gra a gra i gota a gota. És un simulador de laboratori de química.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for 12-year-olds: clear, calm, a real lab
+   IDEA a lab bench seen from the student's stool: black worktop, white tiled wall, real instruments
+   PICTURE the live 3D bench fills the left; every object can be grabbed, tilted and used
+   COLOUR dark bench #1b2a33 band, white tiles, safety orange accent, LCD green
+   TYPE Lexend 700 + Lexend 400
+   LAYOUT laptop: practice tabs, 3D view left (wide), steps panel right; phone: tabs, 3D view, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101417);--ink:light-dark(#14212b,#e8eef2);--soft:light-dark(#4b5d69,#a9bac5);--tile:light-dark(#f6f9fb,#182026);--edge:light-dark(#d9e3ea,#2a353d);--acc:#ff6a13;--ok:#12924a;--bad:#d92f2a;--bench:#1b2a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{background:var(--bench);color:#fff;padding:8px max(3vw,16px);border-bottom:5px solid #0f1a20}
+.top .in{max-width:1400px;margin:0 auto;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:0}
+.top p{margin:0;color:#b9cbd6;font-size:13px}
+.wrap{max-width:1400px;margin:0 auto;padding:10px max(3vw,16px) 12px}
+.prsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.pr{background:var(--tile);border:2px solid var(--edge);border-radius:14px;padding:5px 12px;min-height:42px;cursor:pointer;text-align:left;font-weight:500;line-height:1.2;font-size:15px}
+.pr:hover{border-color:var(--ink)}
+.pr[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.pr small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.view{position:relative;background:var(--bench);border-radius:20px;overflow:hidden;aspect-ratio:4/3;min-height:320px}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tipc{position:absolute;left:12px;top:12px;background:rgba(15,26,32,.78);color:#e8eef2;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none}
+.ovl{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;max-width:calc(100% - 24px);text-align:center;background:rgba(15,26,32,.85);color:#fff;font-weight:700;font-size:22px;padding:6px 14px;border-radius:12px;pointer-events:none;font-variant-numeric:tabular-nums}
+.err{color:#fff;padding:24px}
+.panel h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.goal{margin:0 0 12px;color:var(--soft)}
+.steps{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:4px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:center;color:var(--soft)}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;border:2px solid var(--edge);display:grid;place-items:center;font-size:13px;flex:none}
+.steps li.c{color:var(--ink);font-weight:500}
+.steps li.c::before{border-color:var(--acc);background:var(--acc);color:#fff}
+.steps li.d::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.msg{padding:10px 14px;border-radius:12px;margin:0 0 12px}
+.msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.msg.no{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.msg.info{background:color-mix(in srgb,#1f6fff 12%,transparent)}
+.hint{margin:0 0 12px;padding:10px 14px;border-left:5px solid var(--acc);background:var(--tile);border-radius:0 10px 10px 0;font-weight:500}
+.acts{display:flex;flex-direction:column;gap:8px}
+.act{background:var(--tile);border:2px solid var(--edge);border-radius:12px;padding:10px 14px;min-height:48px;text-align:left;cursor:pointer;font-weight:500}
+.act:hover{border-color:var(--ink)}
+.act.ok{border-color:var(--ok)}
+.act.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.act:focus-visible,.pr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pq{margin:0 0 8px;font-weight:500}
+.note{font-size:13px;color:var(--soft);margin-top:16px}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tab{background:var(--tile);border:2px solid var(--edge);border-radius:12px;padding:6px 18px;min-height:38px;font-weight:700;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--bench);border-color:var(--bench);color:#fff}
+.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 50%,transparent)}
+.panel h3{font-size:14px;margin:14px 0 2px;color:var(--soft);font-weight:500}
+.panel p{margin:0}
+.us{font-size:19px;line-height:1.4;font-weight:500}
+.warn{margin-top:14px;background:color-mix(in srgb,var(--acc) 14%,transparent);border-left:5px solid var(--acc);padding:10px 14px;border-radius:0 10px 10px 0}
+.warn strong{color:light-dark(#b84300,#ff9a5c)}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:2px solid var(--edge);background:var(--bg);border-radius:999px;padding:5px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+.bar{height:10px;border-radius:5px;background:var(--edge);overflow:hidden;margin:0 0 14px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.big{font-size:clamp(56px,9vw,80px);font-weight:700;line-height:1;margin:6px 0 10px}
+.act.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--tile))}
+.act.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--tile))}
+.act:disabled{cursor:default}
+.dia{display:block;width:100%;max-width:340px;height:auto;margin:0 0 12px;border-radius:12px}
+.act.cat{border-left:8px solid var(--c);padding-left:14px}.act.cat small{display:block;color:var(--soft);font-weight:400;font-size:14px;line-height:1.35}.cnt{display:block;font-size:13px;margin-top:4px;color:var(--soft);font-weight:500}
+.act.back{display:inline-block;min-height:40px;padding:6px 14px;margin-bottom:10px}
+.capbar{margin:10px 0 0;padding:10px 16px;border-radius:14px;background:var(--bench);color:#fff;font-weight:700;font-size:19px;line-height:1.35;text-align:center;border-left:6px solid var(--acc)}
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}.fotos figure{margin:0;flex:1 1 150px;max-width:260px;background:#fff;border:1px solid var(--edge);border-radius:12px;padding:6px;text-align:center}.fotos img{display:block;width:100%;height:120px;object-fit:contain}.fotos figcaption{font-size:13px;color:#4b5d69;margin-top:4px}
+.lupa{float:right;margin:0 0 8px 10px;width:160px;border:4px solid var(--acc);border-radius:14px;overflow:hidden;background:#fff}.lupa canvas{display:block;width:100%;height:auto;aspect-ratio:1}.lupa figcaption{background:var(--acc);color:#fff;font-size:12px;font-weight:700;text-align:center;padding:3px 4px}
+.fotos.fr{float:right;flex-direction:column;width:132px;margin:0 0 6px 10px}.fotos.fr figure{flex:none;padding:4px}.fotos.fr img{height:104px}.fotos.fr figcaption{font-size:12px;margin-top:2px}
+.home{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 90% at 50% 0%,#2a3e4b 0%,var(--bench) 55%,#0f1a20 100%);color:#fff;overflow:auto;display:flex;padding:24px}
+.home .scr{width:min(1100px,100%);text-align:center;margin:auto}
+.home .kick{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+.home h1{font-size:clamp(36px,6vw,68px);line-height:1.05;letter-spacing:-.03em;margin:0 0 10px}
+.home .lead{color:#b9cbd6;font-size:clamp(16px,2vw,20px);margin:0 auto 22px;max-width:640px}
+.hero{width:min(42vh,300px);aspect-ratio:1;margin:0 auto 24px;border-radius:50%;background:#fff;border:6px solid var(--acc);box-shadow:0 18px 50px rgba(0,0,0,.45);display:grid;place-items:center;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover}
+.go{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 45%,transparent)}
+.go:hover{filter:brightness(1.08)}.go:focus-visible,.mcard:focus-visible,.homeb:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:6px}
+.mcard{background:#fff;color:#14212b;border:0;border-radius:22px;padding:0 0 18px;cursor:pointer;text-align:center;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.35);transition:transform .15s}
+.mcard:hover{transform:translateY(-4px)}
+.mcard .ph{position:relative;height:min(26vh,200px);background:#f1f5f8;border-bottom:6px solid var(--c)}
+.mcard .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mcard .ic{z-index:1;position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);width:60px;height:60px;border-radius:50%;background:var(--c);display:grid;place-items:center;border:4px solid #fff}
+.mcard .ic svg{width:30px;height:30px}
+.mcard b{display:block;font-size:24px;margin:40px 12px 4px;letter-spacing:-.02em}
+.mcard span{display:block;color:#4b5d69;font-size:15px;line-height:1.4;padding:0 18px}
+.homeb{background:transparent;border:2px solid #3b5160;color:#fff;border-radius:10px;padding:2px 12px;font-weight:700;cursor:pointer;align-self:center}
+.homeb:hover{border-color:#fff}
+@media(max-width:700px){.mgrid{grid-template-columns:1fr;gap:14px}.mcard .ph{height:120px}}
+[hidden]{display:none!important}
+@media(min-width:901px){main{height:var(--mh,620px);align-items:stretch}main>.lc{display:flex;flex-direction:column;min-height:0}main>.lc .view{flex:1;aspect-ratio:auto;min-height:170px}main>.rc{min-height:0;overflow:auto;padding-right:6px}main>.rc .note{display:none}main>.rc .panel h2{font-size:23px}main>.rc .goal{font-size:15px;margin-bottom:8px}main>.rc .steps{margin-bottom:10px;gap:2px}main>.rc .hint{padding:8px 12px;margin-bottom:8px}main>.rc .msg{padding:8px 12px;margin-bottom:8px}main>.rc .act{min-height:44px;padding:8px 14px}main>.rc .act.cat{padding-top:6px;padding-bottom:6px}main>.rc .act.cat small{font-size:13px}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.prsel{grid-template-columns:repeat(2,minmax(0,1fr))}.ovl{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <button class="homeb" id="homeb" aria-label="Torna a l’inici">⌂ Inici</button>
+  <h1>Laboratori de materials</h1>
+  <p>Arrossega el fons per girar la vista. Amb la roda del ratolí (o dos dits) t’acostes.</p>
+</div></header>
+<div class="home" id="home">
+  <section class="scr" id="hCover">
+    <span class="kick">1r d’ESO · Ciències</span>
+    <h1>Laboratori de materials</h1>
+    <p class="lead">Coneix els instruments del laboratori i aprèn a fer-los servir.</p>
+    <div class="hero"><img src="fotos/erlen.jpg" alt="Fotografia d’un matràs d’Erlenmeyer"></div>
+    <button class="go" id="hGo">Entra al laboratori →</button>
+  </section>
+  <section class="scr" id="hMenu" hidden>
+    <h1 style="font-size:clamp(30px,4.4vw,48px)">Què vols fer?</h1>
+    <p class="lead">Tria un apartat. Pots tornar aquí sempre que vulguis amb el botó ⌂ Inici.</p>
+    <div class="mgrid">
+      <button class="mcard" data-h="explora" style="--c:#1f8fbf"><div class="ph"><img src="fotos/gradeta.jpg" alt=""><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></i></div><b>Explora els materials</b><span>Descobreix per a què serveix cada instrument i mira com es fa servir.</span></button>
+      <button class="mcard" data-h="practica" style="--c:var(--acc)"><div class="ph"><img src="fotos/bunsen.jpg" alt=""><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg></i></div><b>Pràctiques</b><span>Fes servir els materials: pesa, mesura, escalfa i separa.</span></button>
+      <button class="mcard" data-h="repte" style="--c:#12924a"><div class="ph"><img src="fotos/morter.jpg" alt=""><i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4"/></svg></i></div><b>Repte</b><span>Posa’t a prova: endevina quin instrument cal fer servir.</span></button>
+    </div>
+  </section>
+</div>
+<div class="wrap">
+  <nav class="tabs" id="tabs"></nav>
+  <nav class="prsel" id="prsel"></nav>
+  <main>
+    <div class="lc"><div class="view" id="view"><canvas id="cv" aria-label="Taula de laboratori en 3D"></canvas><span class="tipc">Arrossega els objectes · arrossega el fons per girar</span><span class="ovl" id="ovl" hidden></span></div><p class="capbar" id="capbar" hidden aria-live="polite"></p></div>
+    <div class="rc">
+      <figure class="lupa" id="lupa" hidden><canvas id="lupaCv" width="260" height="260" aria-label="Lupa: la proveta vista de prop"></canvas><figcaption>Lupa: la proveta vista de prop</figcaption></figure>
+      <div class="panel" id="panel" aria-live="polite"></div>
+      <p class="note">Laboratori virtual per a 1r d’ESO. Les precaucions són generals: segueix sempre les indicacions del professorat.</p>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),view=$('#view'),ovl=$('#ovl'),capbar=$('#capbar');let lastC='';
+const r1=x=>Math.round(x*10)/10,fmt=x=>(Math.abs(r1(x))<.05?0:r1(x)).toFixed(1).replace('.',',');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fail=t=>{view.innerHTML=`<p class="err">${t}</p>`};
+if(!window.THREE||!THREE.OrbitControls)fail('No s’ha pogut carregar el motor 3D. Comprova la connexió i torna a carregar la pàgina.');
+else{let R=null;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){}if(!R)fail('Aquest ordinador no pot mostrar gràfics 3D (WebGL).');else start(R)}
+
+function start(R){
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#1b2a33');
+const cam=new THREE.PerspectiveCamera(42,4/3,.01,10);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o));
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
+
+/* ----- materials compartits ----- */
+const M={
+ glass:new THREE.MeshPhysicalMaterial({color:'#dff3ff',transparent:true,opacity:.3,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false,clearcoat:1}),
+ plastic:new THREE.MeshPhysicalMaterial({color:'#ffffff',transparent:true,opacity:.6,roughness:.4,side:THREE.DoubleSide,depthWrite:false}),
+ metal:std('#c3cbd1',{metalness:.85,roughness:.25}),dark:std('#39434b',{roughness:.45}),dark2:std('#5d6a73',{roughness:.5}),
+ white:std('#f1f3f4',{roughness:.6}),porc:std('#fbfbf8',{roughness:.3,side:THREE.DoubleSide}),wood:std('#c98b4f',{roughness:.7}),
+ water:new THREE.MeshStandardMaterial({color:'#3a9be8',transparent:true,opacity:.62,roughness:.1}),
+ waterD:new THREE.MeshStandardMaterial({color:'#3a9be8',transparent:true,opacity:.62,roughness:.1,side:THREE.DoubleSide}),
+ mud:new THREE.MeshStandardMaterial({color:'#8d6c42',transparent:true,opacity:.88,roughness:.4}),
+ orange:std('#ff6a13',{emissive:'#7a2a00',emissiveIntensity:.25}),blue:std('#2f6fd0',{roughness:.4}),red:std('#d23b3b',{roughness:.4}),
+ salt:std('#ffffff',{roughness:.85}),sand:std('#c99a5b',{roughness:1}),paper:std('#f6f2e6',{roughness:.95,side:THREE.DoubleSide}),
+ skin:std('#f2c6a0',{roughness:.7}),hair:std('#5a3a22',{roughness:.8}),black:std('#202020'),hose:std('#e8a23a',{roughness:.6}),
+ lens:new THREE.MeshPhysicalMaterial({color:'#9fd6ff',transparent:true,opacity:.5,roughness:.1}),
+ zone:new THREE.MeshBasicMaterial({color:'#ff6a13',transparent:true,opacity:.35}),
+ hide:new THREE.MeshBasicMaterial({visible:false})
+};
+const SHARED=new Set(Object.values(M));
+
+/* ----- escena fixa ----- */
+scene.add(new THREE.HemisphereLight('#e6f2ff','#30302c',.75));
+const sun=new THREE.DirectionalLight('#ffffff',1.05);sun.position.set(.35,.8,.45);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-.55,right:.55,top:.55,bottom:-.55,near:.1,far:2});sun.shadow.bias=-.0005;scene.add(sun);
+const tileT=tex(256,256,(g,w,h)=>{g.fillStyle='#b9c4ca';g.fillRect(0,0,w,h);g.fillStyle='#f3f6f7';g.fillRect(4,4,w-8,h-8)});
+tileT.wrapS=tileT.wrapT=THREE.RepeatWrapping;tileT.repeat.set(20,8);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(3,1.2),std('#ffffff',{map:tileT,roughness:.3}));wall.position.set(0,.6,-.36);wall.receiveShadow=true;scene.add(wall);
+const top=new THREE.Mesh(new THREE.BoxGeometry(1.7,.04,.75),std('#16191c',{roughness:.3}));top.position.y=-.02;top.receiveShadow=true;scene.add(top);
+
+/* ----- ajudes de geometria ----- */
+const mesh=(geo,mat,sh=true)=>{const m=new THREE.Mesh(geo,mat);if(sh){m.castShadow=true;m.receiveShadow=true}return m};
+const at=(o,x,y,z)=>{o.position.set(x,y,z);return o};
+const lathe=(pts,mat,seg=48)=>mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),mat);
+const cyl=(rt,rb,h,mat,seg=32,open=false)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),mat);
+const box=(w,h,d,mat)=>mesh(new THREE.BoxGeometry(w,h,d),mat);
+const G=(...ch)=>{const g=new THREE.Group();ch.forEach(c=>c&&g.add(c));return g};
+const hitBox=(g,w,h,d,y)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M.hide);b.position.y=y;g.add(b);return g};
+const glassy=m=>{m.renderOrder=2;m.castShadow=false;return m};
+const liquid=m=>{m.renderOrder=1;m.castShadow=false;return m};
+const centered=(g,h)=>{const p=new THREE.Group();g.position.y=-h/2;p.add(g);p.userData.inner=g;return p};
+
+/* ----- instruments ----- */
+function mkBeaker(r,h,liqMat,frac){
+ const g=G(glassy(lathe([[0,0],[r,0],[r,h],[r+.002,h+.002]],M.glass)));
+ for(let i=1;i<=3;i++)g.add(at(glassy(box(.008,.0012,.0005,M.white)),-r*.55,h*i/4,r*.84));
+ if(liqMat){const l=liquid(cyl(r-.0015,r-.0015,1,liqMat,32));g.add(l);g.userData.setF=f=>{l.visible=f>.01;l.scale.y=Math.max(.001,h*f);l.position.y=h*f/2+.001};g.userData.setF(frac)}
+ return hitBox(g,r*2.3,h+.01,r*2.3,h/2);
+}
+const erlR=y=>y<.006?.045+y/.006*.001:y<.085?.046-.033*(y-.006)/.079:.013;
+function mkErlen(liqMat){
+ const g=G(glassy(lathe([[0,0],[.045,0],[.046,.006],[.013,.085],[.013,.115],[.0145,.117]],M.glass)));
+ if(liqMat){const l=liquid(mesh(new THREE.BufferGeometry(),liqMat,false));g.add(l);
+  g.userData.setL=L=>{l.visible=L>.002;if(!l.visible)return;const pts=[new THREE.Vector2(0,.001)];for(let i=0;i<=10;i++){const y=.001+(L-.001)*i/10;pts.push(new THREE.Vector2(erlR(y)-.002,y))}pts.push(new THREE.Vector2(0,L));l.geometry.dispose();l.geometry=new THREE.LatheGeometry(pts,40)};g.userData.setL(.04)}
+ return hitBox(g,.095,.12,.095,.06);
+}
+function mkProveta(){
+ const g=G(mesh(new THREE.CylinderGeometry(.03,.032,.008,6),M.blue),glassy(lathe([[0,.008],[.0125,.008],[.0125,.215],[.0142,.217]],M.glass)));
+ g.children[0].position.y=.004;
+ const t=tex(512,1024,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#1b2a33';c.font='bold 46px Lexend, sans-serif';c.textBaseline='middle';for(let v=0;v<=100;v++){const y=(1-v/100)*(h-20)+10,l=v%10===0?44:v%5===0?30:18;c.fillRect(230,y-2,l,4);if(v%10===0&&v)c.fillText(v,284,y)}});
+ const sc=mesh(new THREE.CylinderGeometry(.0129,.0129,.19*1024/1004,48,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}),false);sc.rotation.y=Math.PI;sc.position.y=.103;sc.renderOrder=3;g.add(sc);
+ const l=liquid(mesh(new THREE.BufferGeometry(),M.water,false));g.add(l);let lv=-1;
+ const mcM=M.water.clone();mcM.side=THREE.DoubleSide;const mc=liquid(mesh(new THREE.BufferGeometry(),mcM,false));g.add(mc);
+ const ml=mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#1d5f8f'}),false);ml.renderOrder=2;g.add(ml);
+ g.userData.setV=v=>{if(v===lv)return;lv=v;const h=.19*v/100;l.visible=mc.visible=ml.visible=v>.05;if(!l.visible)return;const y0=.008,y1=y0+h,R=.0119,m=Math.min(.0018,h);
+  l.geometry.dispose();l.geometry=new THREE.LatheGeometry([[0,y0],[R,y0],[R,y1],[0,y1]].map(p=>new THREE.Vector2(p[0],p[1])),40);
+  const C=[];for(let i=0;i<=24;i++){const x=-R+2*R*i/24,t=Math.abs(x)/R;C.push(new THREE.Vector2(x,y1+m*t*t*t))}
+  const sh=new THREE.Shape([new THREE.Vector2(-R,y1-.0004),...C,new THREE.Vector2(R,y1-.0004)]);mc.geometry.dispose();mc.geometry=new THREE.ShapeGeometry(sh);
+  ml.geometry.dispose();ml.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(C.map(p=>new THREE.Vector3(p.x*.995,p.y,.0004))),32,.00034,5,false)};g.userData.setV(0);
+ return hitBox(g,.05,.22,.05,.11);
+}
+function mkFlasco(){
+ const g=G(glassy(lathe([[0,0],[.028,0],[.03,.004],[.03,.075],[.02,.088],[.008,.092]],M.plastic)),at(cyl(.009,.009,.012,M.blue),0,.097,0));
+ g.add(liquid(at(cyl(.027,.027,.035,M.water),0,.019,0)));
+ g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,.1,0),V(0,.125,0),V(.012,.14,0),V(.035,.137,0),V(.045,.125,0)]),20,.0022,8),M.white));
+ return hitBox(g,.07,.15,.07,.075);
+}
+function mkPipeta(){
+ const g=G(glassy(at(cyl(.0032,.0032,.16,M.glass,12),0,.11,0)),at(mesh(new THREE.SphereGeometry(.009,16,12),M.red),0,.198,0));
+ const tip=glassy(mesh(new THREE.ConeGeometry(.0032,.03,12),M.glass));tip.rotation.x=Math.PI;tip.position.y=.015;g.add(tip);
+ return hitBox(g,.035,.21,.035,.105);
+}
+function mkComptagotes(){
+ const rub=std('#f3f1ea',{roughness:.75});
+ const g=G(glassy(at(cyl(.0034,.0034,.062,M.glass,12),0,.043,0)),at(cyl(.0072,.0072,.014,rub,20),0,.081,0),at(cyl(.0062,.0062,.004,rub,20),0,.09,0));
+ const tip=glassy(mesh(new THREE.ConeGeometry(.0034,.012,12),M.glass));tip.rotation.x=Math.PI;tip.position.y=.006;g.add(tip);
+ const b=mesh(new THREE.CapsuleGeometry(.0056,.016,6,16),rub);b.position.y=.103;g.add(b);g.userData.bulb=b;
+ return hitBox(g,.03,.12,.03,.06);
+}
+function mkWatch(){
+ const GR=.15,GA=.06;const g=new THREE.Group();
+ const m=new THREE.Mesh(new THREE.SphereGeometry(GR,64,12,0,Math.PI*2,0,Math.asin(GA/GR)),new THREE.MeshPhysicalMaterial({color:'#d9f1ff',transparent:true,opacity:.38,roughness:.05,side:THREE.DoubleSide,depthWrite:false,clearcoat:1}));
+ m.rotation.x=Math.PI;m.position.y=GR;g.add(glassy(m));
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(GA,.0012,8,64),M.glass);rim.rotation.x=Math.PI/2;rim.position.y=GR-Math.sqrt(GR*GR-GA*GA);g.add(rim);
+ g.userData.surf=r=>GR-Math.sqrt(GR*GR-Math.min(r,GA)**2);g.userData.A=GA;
+ return hitBox(g,.136,.03,.136,.012);
+}
+function mkJar(){
+ const lab=tex(512,128,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#2f6fd0';c.fillRect(0,0,w,14);c.fillRect(0,h-14,w,14);c.fillStyle='#1b2a33';c.font='bold 56px Lexend, sans-serif';c.textAlign='center';c.textBaseline='middle';for(const x of [85,256,427])c.fillText('Sal',x,66)});
+ const g=G(cyl(.034,.034,.1,M.white,40),mesh(new THREE.CylinderGeometry(.0345,.0345,.045,40,1,true),std('#ffffff',{map:lab,roughness:.6})));
+ const lid=at(cyl(.036,.036,.018,M.blue,40),0,.059,0);g.add(lid);g.userData.lid=lid;
+ const s=mesh(new THREE.CircleGeometry(.031,32),M.salt,false);s.rotation.x=-Math.PI/2;s.position.y=.0505;g.add(s);
+ return hitBox(g,.08,.13,.08,0);
+}
+function mkSpat(){
+ const g=G(box(.13,.003,.008,M.metal),at(box(.035,.003,.018,M.metal),-.075,0,0));
+ const s=at(mesh(new THREE.SphereGeometry(.006,10,6),M.salt),-.078,.003,0);s.scale.y=.45;s.visible=false;g.add(s);g.userData.salt=s;
+ return hitBox(g,.17,.03,.04,0);
+}
+function mkBalance(){
+ const plate=at(cyl(.085,.085,.006,M.metal,64),0,.093,0);plate.userData.tap='plate';const g=G(at(box(.26,.07,.22,M.dark),0,.035,0),at(cyl(.02,.024,.02,M.dark),0,.08,0),plate);
+ const c=document.createElement('canvas');c.width=960;c.height=200;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(.24,.05),new THREE.MeshBasicMaterial({map:t})),0,.035,.1102));
+ const tare=cyl(.011,.011,.008,M.orange);tare.rotation.x=Math.PI/2;tare.position.set(.095,.04,.113);tare.userData.tap='tara';g.add(tare);
+ let last='';const draw=(v,force)=>{const s=fmt(v)+' g';if(s===last&&!force)return;last=s;const x=c.getContext('2d');x.fillStyle='#39434b';x.fillRect(0,0,960,200);x.fillStyle='#b9f3c8';x.fillRect(30,22,580,156);x.fillStyle='#14382a';x.font='bold 120px Lexend, sans-serif';x.textAlign='right';x.textBaseline='middle';x.fillText(s,585,104);x.fillStyle='#cfe2ec';x.font='500 44px Lexend, sans-serif';x.textAlign='center';x.fillText('Tara',860,170);t.needsUpdate=true};
+ return {g,tare,draw,plate};
+}
+function mkMorter(){
+ const g=G(lathe([[0,0],[.022,0],[.026,.004],[.04,.03],[.042,.042],[.038,.042],[.034,.03],[.02,.013],[0,.013]],M.porc));
+ const p=at(cyl(.006,.009,.08,M.porc,16),.018,.05,0);p.rotation.z=-.45;g.add(p);
+ return hitBox(g,.09,.09,.09,.04);
+}
+function mkFunnel(){return hitBox(G(glassy(lathe([[.0035,0],[.0048,0],[.0048,.05],[.045,.095],[.047,.097]],M.glass))),.1,.1,.1,.05)}
+function mkPaper(){return hitBox(G(cyl(.04,.04,.0012,M.paper,40)),.09,.02,.09,.005)}
+function mkGradeta(){
+ const g=G(at(box(.1,.008,.035,M.wood),0,.05,0),at(box(.1,.006,.035,M.wood),0,.003,0),at(box(.006,.05,.035,M.wood),-.047,.028,0),at(box(.006,.05,.035,M.wood),.047,.028,0));
+ [['#ff8a3d',-.028],['#3aa0ff',0],['#45c06a',.028]].forEach(([c,x])=>{g.add(glassy(at(cyl(.007,.007,.09,M.glass,16),x,.055,0)));g.add(liquid(at(cyl(.006,.006,.03,new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.8}),16),x,.026,0)))});
+ return hitBox(g,.11,.11,.04,.05);
+}
+function mkCapsula(){
+ const R=.05,TH=1.0,depth=R*(1-Math.cos(TH));const g=new THREE.Group();
+ const m=mesh(new THREE.SphereGeometry(R,40,10,0,Math.PI*2,0,TH),M.porc);m.rotation.x=Math.PI;m.position.y=R;g.add(m);
+ const lq=liquid(mesh(new THREE.CircleGeometry(1,32),M.water,false));lq.rotation.x=-Math.PI/2;lq.visible=false;g.add(lq);
+ const cr=new THREE.InstancedMesh(new THREE.BoxGeometry(.004,.004,.004),M.salt,50);cr.count=0;g.add(cr);
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ for(let i=0;i<50;i++){const a=i*2.39996,r=.004+.022*Math.sqrt(i/50),x=Math.cos(a)*r,z=Math.sin(a)*r,y=R-Math.sqrt(R*R-r*r)+.002;q.setFromEuler(e.set(i,i*2,i*3));m4.compose(V(x,y,z),q,V(1,1,1));cr.setMatrixAt(i,m4)}
+ g.userData.set=(f,salt)=>{const y=depth*.85*f;lq.visible=f>.02;const r=Math.sqrt(Math.max(0,R*R-(R-y)**2));lq.scale.set(r,r,1);lq.position.y=y+.001;cr.count=Math.floor(salt*50)};
+ return hitBox(g,.1,.03,.1,.012);
+}
+function mkTripod(){
+ const g=new THREE.Group();const ring=mesh(new THREE.TorusGeometry(.06,.003,8,48),M.metal);ring.rotation.x=Math.PI/2;ring.position.y=.14;g.add(ring);
+ for(let i=0;i<3;i++){const a=i*2*Math.PI/3+Math.PI/6,tp=V(Math.cos(a)*.06,.14,Math.sin(a)*.06),bt=V(Math.cos(a)*.085,0,Math.sin(a)*.085),d=tp.clone().sub(bt),L=d.length(),leg=cyl(.003,.003,L,M.metal,8);leg.position.copy(bt).addScaledVector(d,.5);leg.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(leg)}
+ g.add(at(box(.15,.002,.15,std('#7d878e',{metalness:.6,roughness:.4})),0,.1425,0),at(cyl(.042,.042,.003,std('#e6dfd2',{roughness:.9})),0,.144,0));
+ return g;
+}
+const TOP=.1455;
+function mkBunsen(){
+ const g=G(at(cyl(.028,.032,.012,M.dark),0,.006,0),at(cyl(.007,.007,.1,M.metal,20),0,.06,0));
+ const collar=at(cyl(.0098,.0098,.018,M.dark2,20),0,.032,0);g.add(collar);
+ const knob=at(box(.012,.006,.006,M.orange),.012,.032,0);collar.add(knob);knob.position.set(.012,0,0);
+ const inl=at(cyl(.004,.004,.03,M.metal,12),.02,.02,0);inl.rotation.z=Math.PI/2;g.add(inl);
+ const cg=h=>{const c=new THREE.ConeGeometry(1,1,20,1,true);c.translate(0,.5,0);return c};
+ const fo=new THREE.MeshBasicMaterial({color:'#ffb21a',transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const fi=new THREE.MeshBasicMaterial({color:'#2a4fe0',transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const outer=new THREE.Mesh(cg(),fo),inner=new THREE.Mesh(cg(),fi);const fl=G(outer,inner);fl.position.y=.11;fl.visible=false;g.add(fl);
+ const cY=new THREE.Color('#ffb21a'),cB=new THREE.Color('#5a8dff');
+ g.userData={collar,set:(on,air,t)=>{fl.visible=on;if(!on)return;const a=air/100,h=(.065-a*.025)*(1+Math.sin(t*23)*.04);outer.scale.set(.0095,h,.0095);inner.scale.set(.006,h*.5,.006);fo.color.copy(cY).lerp(cB,a);fi.opacity=a*.8;collar.rotation.y=a*2.5}};
+ return g;
+}
+function mkGasTap(x,bp){
+ const g=G(at(box(.05,.06,.012,M.dark),x,.22,-.352));
+ const lv=new THREE.Group();lv.position.set(x,.22,-.343);lv.add(at(box(.007,.045,.01,M.orange),0,.015,0));g.add(lv);
+ const hit=at(new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.04),M.hide),x,.22,-.34);hit.userData.tap='gas';g.add(hit);
+ g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(bp.x+.035,.02,bp.z),V(bp.x+.08,.008,bp.z),V(x-.03,.008,-.25),V(x,.06,-.335),V(x,.19,-.345)]),40,.004,8),M.hose));
+ return {g,hit,set:on=>{lv.rotation.z=on?-Math.PI/2:0}};
+}
+function mkThermo(){
+ const g=G(glassy(at(cyl(.0045,.0045,.2,M.glass,12),0,.106,0)),at(mesh(new THREE.SphereGeometry(.0062,12,10),M.red),0,.006,0));
+ const col=at(cyl(.0019,.0019,1,M.red,8),0,0,0);g.add(col);
+ g.userData.setT=T=>{const h=.012+T/110*.17;col.scale.y=h;col.position.y=.006+h/2};g.userData.setT(20);
+ return hitBox(g,.03,.22,.03,.1);
+}
+function mkLighter(){
+ const g=G(at(box(.034,.012,.012,M.red),0,.006,0),at(box(.008,.008,.01,M.metal),-.019,.008,0));
+ const f=new THREE.Mesh(new THREE.ConeGeometry(.004,.016,12),new THREE.MeshBasicMaterial({color:'#ffb21a',transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));f.position.set(-.024,.018,0);f.visible=false;g.add(f);
+ g.userData.lit=b=>{f.visible=b};
+ return hitBox(g,.05,.03,.03,.01);
+}
+function mkGoggles(){
+ const g=new THREE.Group();for(const x of [-.016,.016]){const l=mesh(new THREE.CylinderGeometry(.014,.014,.007,24),M.lens);l.rotation.x=Math.PI/2;l.position.set(x,.014,0);g.add(l)}
+ g.add(at(box(.07,.004,.003,M.black),0,.014,-.004));return hitBox(g,.08,.03,.03,.014);
+}
+function mkTie(){const t=mesh(new THREE.TorusGeometry(.009,.0035,8,24),M.red);t.rotation.x=Math.PI/2;t.position.y=.0035;return hitBox(G(t),.03,.02,.03,.005)}
+function mkHead(){
+ const g=G(at(cyl(.05,.062,.12,M.white,32),0,.06,0),at(cyl(.016,.018,.02,M.skin,16),0,.128,0),at(mesh(new THREE.SphereGeometry(.042,32,24),M.skin),0,.175,0));
+ const cap=mesh(new THREE.SphereGeometry(.0445,32,16,0,Math.PI*2,0,1.25),M.hair);cap.position.set(0,.177,-.004);cap.rotation.x=-.35;g.add(cap);
+ const long=at(box(.088,.1,.022,M.hair),0,.15,-.034);g.add(long);
+ const bun=at(mesh(new THREE.SphereGeometry(.017,16,12),M.hair),0,.2,-.04);bun.visible=false;g.add(bun);
+ const tie=at(mesh(new THREE.TorusGeometry(.012,.003,8,20),M.red),0,.196,-.03);tie.rotation.x=.9;tie.visible=false;g.add(tie);
+ for(const x of [-.015,.015])g.add(at(mesh(new THREE.SphereGeometry(.0042,10,8),M.black),x,.18,.039));
+ const gg=mkGoggles();gg.position.set(0,.166,.04);gg.visible=false;g.add(gg);
+ return {g,setHair:c=>{long.visible=!c;bun.visible=c;tie.visible=c},setGog:b=>{gg.visible=b}};
+}
+function mkStand(){
+ return G(at(box(.16,.01,.1,M.dark),0,.005,0),at(cyl(.005,.005,.36,M.metal,12),0,.18,-.04),at(box(.006,.006,.034,M.metal),0,.205,-.022),(()=>{const t=mesh(new THREE.TorusGeometry(.038,.003,8,40),M.metal);t.rotation.x=Math.PI/2;t.position.set(0,.205,.03);return t})());
+}
+function mkPinces(){
+ const g=new THREE.Group(),arms=[];
+ for(const s of [1,-1]){const a=new THREE.Group();a.add(at(cyl(.0022,.0022,.106,M.metal,8),0,.053,0),at(cyl(.0034,.0034,.04,M.dark,10),0,.028,0),at(box(.004,.016,.0028,M.metal),0,.112,-s*.0022));a.rotation.x=s*.1;g.add(a);arms.push(a)}
+ const sp=mesh(new THREE.TorusGeometry(.0042,.0015,6,16),M.metal);sp.rotation.y=Math.PI/2;sp.position.y=.002;g.add(sp);
+ g.userData.open=v=>{arms[0].rotation.x=v;arms[1].rotation.x=-v};
+ return hitBox(g,.02,.13,.04,.06);
+}
+
+function mkTub(){
+ const g=G(glassy(lathe([[0,0],[.004,.0008],[.0065,.003],[.0075,.008],[.0075,.12],[.0085,.121]],M.glass,24)));
+ const l=liquid(at(cyl(.0065,.0065,.035,new THREE.MeshStandardMaterial({color:'#45c06a',transparent:true,opacity:.8}),16),0,.021,0));g.add(l);
+ g.userData.liq=l;g.userData.setH=h=>{h=Math.max(h,.0001);l.visible=h>.001;l.scale.y=h/.035;l.position.y=.0035+h/2};
+ return hitBox(g,.025,.13,.025,.06);
+}
+const AF=[[.03,0],[.036,.01],[.04,.032],[.037,.058],[.022,.077],[.0085,.088],[.0085,.182]];
+const afR=y=>{for(let i=1;i<AF.length;i++)if(y<=AF[i][1]){const [r0,y0]=AF[i-1],[r1,y1]=AF[i];return r0+(r1-r0)*(y-y0)/(y1-y0)}return .0085};
+function mkAforat(){
+ const g=G(glassy(lathe([[0,0],...AF,[.0095,.184]],M.glass)));
+ const mk=mesh(new THREE.TorusGeometry(.0088,.0008,6,32),M.white,false);mk.rotation.x=Math.PI/2;mk.position.y=.15;g.add(mk);
+ const lt=tex(256,96,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.font='bold 60px Lexend, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('250 mL',w/2,h/2+4)});
+ const lb=new THREE.Mesh(new THREE.PlaneGeometry(.03,.0112),new THREE.MeshBasicMaterial({map:lt,transparent:true,depthWrite:false}));lb.position.set(0,.03,.0405);lb.renderOrder=3;g.add(lb);
+ const l=liquid(mesh(new THREE.BufferGeometry(),M.waterD,false));g.add(l);
+ g.userData.setL=L=>{l.visible=L>.002;if(!l.visible)return;const ys=AF.map(p=>p[1]).filter(y=>y>.001&&y<L);ys.push(L);const pts=[new THREE.Vector2(0,.001),new THREE.Vector2(afR(.001)-.0012,.001)];
+  for(const y of ys)pts.push(new THREE.Vector2(afR(y)-.0012,y));
+  if(L>.09){const ri=.0085-.0012;pts.push(new THREE.Vector2(ri,L+.0025),new THREE.Vector2(ri*.55,L+.0005))}
+  pts.push(new THREE.Vector2(0,L));l.geometry.dispose();l.geometry=new THREE.LatheGeometry(pts,32)};
+ g.userData.setL(.15);
+ return hitBox(g,.085,.19,.085,.095);
+}
+function mkVareta(){return hitBox(G(glassy(at(cyl(.003,.003,.2,M.glass,12),0,.1,0)),at(cyl(.0033,.0033,.004,M.white,12),0,.002,0)),.02,.2,.02,.1)}
+const MODEL={
+ vas:()=>mkBeaker(.035,.08,M.water,.45),
+ erlen:()=>{const g=mkErlen(M.water);g.userData.setL(.03);return g},
+ proveta:()=>{const g=mkProveta();g.userData.setV(55);return g},
+ tub:mkTub,gradeta:mkGradeta,pipeta:mkPipeta,comptagotes:mkComptagotes,aforat:mkAforat,embut:mkFunnel,
+ bunsen:()=>{const b=mkBunsen();b.userData.set(true,100,0);return b},
+ morter:mkMorter,balanca:()=>{const b=mkBalance();b.draw(0,true);b.g.userData.draw=b.draw;b.g.userData.tare=b.tare;return b.g},vidre:mkWatch,capsula:mkCapsula,pinces:mkPinces,
+ flasco:mkFlasco,termo:mkThermo,vareta:mkVareta,espatula:mkSpat
+};
+const LY={comptagotes:[.12,.0072],tub:[.121,.0085],pipeta:[.21,.009],termo:[.2,.0062],pinces:[.12,.0035],vareta:[.2,.0033]};
+function placeModel(id,x,z){const g=MODEL[id]();const w=new THREE.Group();w.add(g);if(LY[id]){g.rotation.z=-Math.PI/2;g.position.set(-LY[id][0]/2,LY[id][1],0)}if(id==='espatula')g.position.y=.0015;w.position.set(x,0,z);w.userData.tap=id;return w}
+function sprite(t,col='#ffffff',h=.018,bg='rgba(15,26,32,.88)'){const c=document.createElement('canvas'),x=c.getContext('2d'),F='600 44px Lexend, sans-serif';x.font=F;const w=Math.ceil(x.measureText(t).width)+40;c.width=w;c.height=64;x.font=F;x.fillStyle=bg;x.fillRect(0,0,w,64);x.fillStyle=col;x.textBaseline='middle';x.fillText(t,20,34);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false}));s.scale.set(h*w/64,h,1);s.renderOrder=10;return s}
+/* ----- partícules (gotes, bombolles, vapor) ----- */
+const PMAX=2000;const pm=new THREE.InstancedMesh(new THREE.SphereGeometry(.0022,6,4),new THREE.MeshStandardMaterial({roughness:.3}),PMAX);pm.setColorAt(0,new THREE.Color('#ffffff'));pm.count=0;scene.add(pm);
+const COL={water:new THREE.Color('#3a9be8'),mud:new THREE.Color('#8d6c42'),white:new THREE.Color('#f4f8fb')};
+let parts=[];
+const emit=(p,v,c,land,o={})=>{if(parts.length<PMAX)parts.push(Object.assign({p,v,c,land,g:9.8,s:1},o))};
+
+const CATS={mesura:['Per mesurar','#1f6fff','Serveixen per mesurar volums, masses i temperatures.'],conte:['Per contenir i barrejar','#0a9a9a','Serveixen per contenir, barrejar i traspassar líquids.'],solid:['Per a sòlids i separar','#c77c00','Serveixen per treballar amb sòlids i per separar mescles.'],calor:['Per escalfar i subjectar','#e8501a','Serveixen per escalfar i per subjectar o aguantar altres instruments.']};
+const REP={mesura:'proveta',conte:'vas',solid:'morter',calor:'bunsen'};
+const RAD={balanca:.135,aforat:.045,proveta:.035,vas:.04,erlen:.05,flasco:.045,morter:.045,embut:.05,capsula:.052,vidre:.065,bunsen:.035,gradeta:.055};
+const LAY={};
+const FOTO={vas:[['vas','Vas de precipitats']],erlen:[['erlen','Matràs d’Erlenmeyer']],aforat:[['aforat','Matràs aforat']],proveta:[['proveta','Proveta']],tub:[['tub','Tubs d’assaig a la gradeta']],gradeta:[['gradeta','Gradeta amb tubs d’assaig']],vareta:[['vareta','Vareta de vidre']],embut:[['embut','Embut'],['filtracio','Muntatge de filtració']],pipeta:[['pipeta','Pipetes graduades amb pera']],comptagotes:[['comptagotes','Comptagotes']],balanca:[['balanca','Balança electrònica']],flasco:[['flasco','Flascons rentadors']],espatula:[['espatula','Espàtula']],vidre:[['vidre','Vidres de rellotge']],bunsen:[['bunsen','Bec Bunsen encès']],capsula:[['capsula','Càpsules de porcellana']],morter:[['morter','Morters de diferents materials']],pinces:[['pinces','Pinces']],termo:[['termo','Termòmetre de laboratori']]};
+const INFO=[
+{id:'vas',n:'Vas de precipitats',c:'conte',m:'Vidre',l:'#3aa0ff',u:'Contenir, barrejar i escalfar líquids.',h:'Agafa’l per la part de dalt i aboca el líquid pel bec. Les marques només donen un volum aproximat.',w:'No el facis servir per mesurar amb precisió: per això hi ha la proveta.',q:'contenir, barrejar i escalfar líquids'},
+{id:'erlen',n:'Matràs d’Erlenmeyer',c:'conte',m:'Vidre',l:'#ff8a3d',u:'Barrejar i escalfar líquids sense que esquitxin, gràcies al coll estret.',h:'Fes-lo girar suaument amb la mà per remenar el líquid sense vessar-lo.',w:'Si l’has d’escalfar, no l’omplis gaire.',q:'barrejar líquids fent girar el recipient sense que esquitxin'},
+{id:'proveta',n:'Proveta',c:'mesura',m:'Vidre o plàstic',l:'#3aa0ff',u:'Mesurar volums de líquid amb força precisió.',h:'Llegeix el volum amb els ulls a l’altura del líquid, a la part de baix de la corba que fa (el menisc).',w:'No s’escalfa mai: el vidre es pot deformar i la mesura deixa de ser bona.',q:'mesurar un volum de líquid, per exemple 50 mL d’aigua'},
+{id:'tub',n:'Tub d’assaig',c:'conte',m:'Vidre',l:'#45c06a',u:'Fer proves i reaccions amb quantitats petites de substàncies.',h:'Omple’l com a màxim fins a un terç. Si l’has d’escalfar, agafa’l amb pinces.',w:'Quan l’escalfis, no apuntis mai la boca del tub cap a ningú.',q:'fer una reacció química amb poca quantitat de substància'},
+{id:'gradeta',n:'Gradeta',c:'calor',m:'Fusta, plàstic o metall',l:'#3aa0ff',u:'Aguantar els tubs d’assaig drets.',h:'Deixa-hi els tubs mentre esperes o quan has acabat d’utilitzar-los.',w:'No hi deixis un tub calent si la gradeta és de plàstic.',q:'aguantar drets els tubs d’assaig'},
+{id:'pipeta',n:'Pipeta',c:'mesura',m:'Vidre',l:'#ff5e8a',u:'Mesurar i traspassar volums petits de líquid amb molta precisió.',h:'Omple-la amb una pera de goma o un aspirador i deixa caure el líquid controlant-lo amb el dit o la pera.',w:'No aspiris mai amb la boca.',q:'agafar exactament 5 mL d’un líquid i passar-los a un altre recipient'},
+{id:'comptagotes',n:'Comptagotes',c:'conte',m:'Vidre i goma',l:'#ff5e8a',u:'Afegir quantitats molt petites de líquid, gota a gota.',h:'Prem la pera de goma, fica la punta dins del líquid i deixa anar la pera: el líquid puja. Després prem a poc a poc per deixar caure les gotes on vulguis.',w:'No el fiquis en un altre líquid sense netejar-lo abans: barrejaries les substàncies.',q:'afegir unes poques gotes d’un líquid'},
+{id:'aforat',n:'Matràs aforat',c:'mesura',m:'Vidre',l:'#3aa0ff',u:'Preparar un volum exacte de líquid o de dissolució, per exemple 250 mL.',h:'Omple’l fins a prop del coll i acaba gota a gota fins que la part de baix del menisc toqui la marca del coll. Això s’anomena enrasar.',w:'Només té una marca: només serveix per a un volum. No s’escalfa.',q:'preparar exactament 250 mL d’una dissolució'},
+{id:'embut',n:'Embut',c:'solid',m:'Vidre o plàstic',l:'#7fb4d9',u:'Passar líquids a recipients de boca estreta i filtrar amb paper de filtre.',h:'Posa-hi un paper de filtre plegat per separar un sòlid que no s’ha dissolt d’un líquid.',w:'No l’omplis per sobre de la vora del paper de filtre.',q:'filtrar una mescla d’aigua i sorra'},
+{id:'bunsen',n:'Bec Bunsen',c:'calor',m:'Metall',l:'#3aa0ff',u:'Escalfar substàncies amb una flama de gas.',h:'Obre l’entrada d’aire de la base per aconseguir la flama blava, que és la més calenta.',w:'Recull-te els cabells i no el deixis mai encès sense vigilar.',q:'escalfar amb una flama'},
+{id:'morter',n:'Morter',c:'solid',m:'Porcellana',l:'#3aa0ff',u:'Triturar sòlids fins a convertir-los en pols.',h:'Prem i fes girar la mà de morter sobre el sòlid. No hi donis cops forts.',w:'Neteja’l bé entre una substància i una altra.',q:'convertir uns cristalls grossos en pols'},
+{id:'balanca',n:'Balança',c:'mesura',m:'Aparell electrònic',l:'#3aa0ff',u:'Mesurar la massa dels sòlids.',h:'Posa-hi el recipient buit, prem el botó de tara perquè marqui zero i després afegeix-hi la substància.',w:'No posis mai els productes directament sobre el plat.',q:'mesurar la massa de 10 g de sal'},
+{id:'vidre',n:'Vidre de rellotge',c:'solid',m:'Vidre',l:'#3aa0ff',u:'Pesar petites quantitats de sòlid i deixar que s’evapori una mica de líquid.',h:'Posa-hi el sòlid amb l’espàtula i col·loca’l sobre la balança.',w:'No s’escalfa directament amb la flama.',q:'posar una mica de sòlid sobre la balança per pesar-lo'},
+{id:'capsula',n:'Càpsula de porcellana',c:'solid',m:'Porcellana',l:'#3aa0ff',u:'Escalfar una dissolució fins que s’evapori el líquid i quedi el sòlid (per exemple, la sal).',h:'Es col·loca sobre un trípode amb reixeta, damunt del bec Bunsen.',w:'Queda molt calenta: agafa-la amb pinces i deixa-la refredar.',q:'evaporar aigua salada per recuperar la sal'},
+{id:'pinces',n:'Pinces',c:'calor',m:'Metall o fusta',l:'#3aa0ff',u:'Subjectar objectes calents o petits, com un tub d’assaig que s’escalfa o una càpsula calenta.',h:'Obre-les, agafa l’objecte i tanca-les. Un tub d’assaig s’agafa per la part de dalt, a prop de la boca.',w:'Agafa sempre les coses calentes amb pinces, mai amb les mans. Si són de fusta, no les acostis a la flama.',q:'agafar un tub d’assaig calent o una càpsula calenta'},
+{id:'flasco',n:'Flascó rentador',c:'conte',m:'Plàstic',l:'#9fd6ff',u:'Contenir aigua destil·lada per esbandir el material i afegir-ne petites quantitats.',h:'Prem el flascó i en sortirà un raig fi d’aigua pel tub.',w:'Normalment només conté aigua destil·lada: no hi posis altres líquids.',q:'esbandir un recipient amb un raig fi d’aigua destil·lada'},
+{id:'termo',n:'Termòmetre',c:'mesura',m:'Vidre',l:'#3aa0ff',u:'Mesurar la temperatura dels líquids.',h:'Submergeix el bulb al líquid sense que toqui el fons ni les parets i espera que la lectura s’estabilitzi.',w:'No el facis servir per remenar. Si es trenca, avisa el professor.',q:'saber a quina temperatura bull l’aigua'},
+{id:'vareta',n:'Vareta de vidre',c:'conte',m:'Vidre',l:'#3aa0ff',u:'Remenar mescles i ajudar a abocar un líquid sense que s’escampi.',h:'Remena fent cercles sense picar fort les parets del recipient.',w:'Si se’t trenca, no recullis els vidres amb les mans.',q:'remenar per dissoldre sucre en aigua'},
+{id:'espatula',n:'Espàtula',c:'solid',m:'Metall',l:'#3aa0ff',u:'Agafar petites quantitats de substàncies sòlides.',h:'Utilitza una espàtula neta per a cada substància perquè no es barregin.',w:'No toquis mai els productes amb les mans.',q:'agafar una mica de sòlid d’un pot'}
+];
+const IB=Object.fromEntries(INFO.map(o=>[o.id,o]));
+let Q=null,EXS={v:'cats',c:'mesura',sel:'proveta'},VIST=new Set();
+try{VIST=new Set(JSON.parse(localStorage.getItem('lab3d-vist')||'[]').filter(i=>IB[i]))}catch(e){}
+const saveV=()=>{try{localStorage.setItem('lab3d-vist',JSON.stringify([...VIST]))}catch(e){}};
+const CI=Object.fromEntries(Object.keys(CATS).map(c=>[c,INFO.filter(o=>o.c===c).map(o=>o.id)]));
+for(const c in CATS){const st=CI[c].filter(i=>RAD[i]),ly=CI[c].filter(i=>!RAD[i]),gap=.06,W=st.reduce((t,i)=>t+2*RAD[i],0)+gap*(st.length-1),p={};let x=-W/2;
+ for(const i of st){p[i]=[x+RAD[i],-.06];x+=2*RAD[i]+gap}
+ ly.forEach((i,k)=>{p[i]=[0,.1+k*(ly.length>2?.075:.09)]});const w=Math.max(W+.12,.4);LAY[c]={p,w,cam:[[0,.5+.6*(w-.4),.6+.7*(w-.4)],[0,.03,.08]]}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function newQuiz(){const pick=shuffle(INFO).slice(0,10);Q={i:0,score:0,done:false,ans:null,qs:pick.map((o,k)=>({id:o.id,t:k%2?'nom':'us',opts:shuffle([o.id,...shuffle(INFO.filter(x=>x.id!==o.id)).slice(0,3).map(x=>x.id)])}))}}
+/* ----- motor ----- */
+let cur=null,curKey='',S=null,group=null,drag=null,knob=null,fly=null;
+let vmode=false,dz=0,lastRay=null;const pl2=new THREE.Plane(V(0,1,0),0),hp2=new THREE.Vector3();
+const nearP=(k,P,r,y)=>{if(flat(S.T[k],P)<r)return true;if(!lastRay)return false;pl2.constant=-(y==null?P.y:y);return !!lastRay.intersectPlane(pl2,hp2)&&flat(hp2,P)<r};const raw={},ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),pl=new THREE.Plane(V(0,1,0),0),hp=new THREE.Vector3(),off=new THREE.Vector3();
+const say=(k,t)=>{if(!S.msg||S.msg[1]!==t){S.msg=[k,t];panel()}};
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+function addD(k,obj,pos,o={}){obj.userData.key=k;Object.assign(obj.userData,o);obj.position.copy(pos);S.O[k]=obj;S.H[k]=pos.clone();S.T[k]=pos.clone();S.tilt[k]=0;S.tiltT[k]=0;S.yaw[k]=0;S.drags.push(obj);group.add(obj);if(o.rest)obj.rotation.copy(o.rest);return obj}
+function hideD(k){S.O[k].visible=false;S.drags=S.drags.filter(o=>o!==S.O[k])}
+const goHome=k=>S.T[k].copy(S.H[k]);
+const flyTo=(p,t)=>{fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:V(...p),t1:V(...t),k:0}};
+function dispose(g){g.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();const ms=o.material?[].concat(o.material):[];ms.forEach(m=>{if(!SHARED.has(m)){if(m.map)m.map.dispose();m.dispose()}})})}
+
+/* ----- animacions "com es fa servir" ----- */
+const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),kk=(t,a,b)=>ez((t-a)/(b-a)),lin=(t,a,b)=>clamp((t-a)/(b-a),0,1),mix=(a,b,k)=>a+(b-a)*k;
+const wp=(o,x,y,z=0)=>{o.updateWorldMatrix(true,false);return o.localToWorld(V(x,y,z))};
+const rate=(a,r,dt,fn)=>{a.acc+=r*dt;while(a.acc>=1){a.acc--;fn()}};
+const jit=s=>(Math.random()-.5)*s;
+const drop=(p,yl,c=COL.water,v)=>emit(p,v||V(jit(.01),-.03,jit(.01)),c,q=>q.y<yl);
+const ring=(r,y)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.0013,8,40),M.orange);m.rotation.x=Math.PI/2;m.position.y=y;return m};
+const keys=(K,t)=>{if(t<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(t<=K[i][0]){const e=ez((t-K[i-1][0])/(K[i][0]-K[i-1][0]));return K[i].slice(1).map((v,j)=>mix(K[i-1][j+1],v,e))}return K[K.length-1].slice(1)};
+const ANIM={
+vas:{dur:7,cam:[[.05,.2,.46],[.05,.1,0]],cap:[[0,'Agafa el vas per la part de dalt'],[1.5,'Inclina’l a poc a poc i aboca el líquid pel bec'],[4.6,'Les marques del vas només donen un volum aproximat']],
+ init(a){a.h=mkBeaker(.035,.08,M.water,0);a.h.position.x=.11;a.tmp.add(a.h)},
+ step(a,t,dt){const m=kk(t,0,1.4)-kk(t,4.9,6.2),ti=kk(t,1.4,2.3)-kk(t,4.2,5),p=lin(t,2.2,4.3);
+  a.g.position.set(.0135*m,.137*m,0);a.g.rotation.z=-1.3*ti;a.g.userData.setF(.45-.33*p);a.h.userData.setF(.3*p);
+  if(t>2.2&&t<4.3)rate(a,40,dt,()=>drop(wp(a.g,.036,.081),.004+.024*p,COL.water,V(.03,0,jit(.006))))}},
+erlen:{dur:5.6,cam:[[0,.17,.36],[0,.07,0]],cap:[[0,'Agafa el matràs pel coll'],[1,'Fes-lo girar suaument fent cercles'],[3.4,'El coll estret evita que el líquid esquitxi']],
+ step(a,t){const up=kk(t,0,.6)-kk(t,4.4,5),r=.01*(kk(t,.7,1.3)-kk(t,4,4.5)),an=t*8;
+  a.g.position.set(r*Math.cos(an),.03*up,r*Math.sin(an));a.g.rotation.set(5*r*Math.sin(an),0,-5*r*Math.cos(an));
+  a.g.userData.setL(.03+.25*r*(1+Math.sin(an*2))*.5)}},
+proveta:{dur:9,cam:[[0,.2,.55],[-.03,.14,0]],cap:[[0,'Aboca el líquid a la proveta'],[4.6,'Per llegir el volum, posa els ulls a l’altura del líquid'],[6.3,'Llegeix a la part de baix de la corba (el menisc): 50 mL']],
+ init(a){a.g.userData.setV(0);a.h=mkBeaker(.035,.08,M.water,.65);a.h.position.x=-.2;a.tmp.add(a.h);a.r=ring(.0148,.103);a.r.visible=false;a.tmp.add(a.r)},
+ step(a,t,dt){const m=kk(t,0,1)-kk(t,4.4,5.2),ti=kk(t,.9,1.5)-kk(t,3.9,4.5),p=lin(t,1.4,4),v=50*(1-(1-p)**2);
+  a.h.position.set(mix(-.2,-.0905,m),.247*m,0);a.h.rotation.z=-1.3*ti;a.h.userData.setF(.65-.4*p);a.g.userData.setV(v);
+  if(t>1.4&&t<4)rate(a,40,dt,()=>drop(wp(a.h,.036,.081),.008+.19*v/100,COL.water,V(.02,0,jit(.004))));
+  if(t>4.6&&!a.f.e){a.f.e=1;flyTo([0,.103,.26],[0,.103,0])}a.r.visible=t>6.1}},
+aforat:{dur:12,cam:[[0,.21,.5],[-.03,.12,0]],cap:[[0,'Omple el matràs fins a prop del coll'],[5,'Acaba gota a gota amb una pipeta'],[8.6,'La part de baix del menisc ha de tocar la marca: és l’enràs'],[10.4,'Ara hi ha exactament 250 mL']],
+ init(a){a.g.userData.setL(0);a.h=mkBeaker(.035,.08,M.water,.7);a.h.position.x=-.2;a.tmp.add(a.h);a.p=mkPipeta();a.p.position.set(.15,.35,0);a.tmp.add(a.p);a.L=0;a.r=ring(.0105,.15);a.r.visible=false;a.tmp.add(a.r)},
+ step(a,t,dt){const m=kk(t,0,1)-kk(t,4.4,5.2),ti=kk(t,.9,1.5)-kk(t,3.9,4.5),p=lin(t,1.4,4.1);
+  a.h.position.set(mix(-.2,-.0895,m),.212*m,0);a.h.rotation.z=-1.3*ti;a.h.userData.setF(.7-.5*p);
+  if(t<4.5)a.L=.125*(1-(1-p)**1.5);
+  if(t>1.4&&t<4.1)rate(a,40,dt,()=>drop(wp(a.h,.036,.081),a.L+.002,COL.water,V(.02,0,jit(.004))));
+  const q=kk(t,4.8,5.6)-kk(t,8.2,8.9);a.p.position.set(mix(.15,0,q),mix(.35,.2,q),0);
+  if(t>5.8&&t<8){a.f.d=(a.f.d||0)+dt;if(a.f.d>.42){a.f.d=0;emit(wp(a.p,0,-.002),V(0,-.02,0),COL.water,qq=>{if(qq.y<a.L){a.L=Math.min(.15,a.L+.005);return true}})}}
+  if(t>8.3)a.L=.15;a.g.userData.setL(a.L);
+  if(t>8.6&&!a.f.e){a.f.e=1;flyTo([0,.15,.25],[0,.15,0])}a.r.visible=t>8.6}},
+tub:{dur:7.5,up:true,cam:[[0,.17,.36],[0,.08,0]],cap:[[0,'Omple el tub com a màxim fins a un terç'],[3.8,'Agita’l suaument movent el canell'],[6,'No apuntis mai la boca del tub cap a ningú']],
+ init(a){const u=a.g.userData;u.setH(0);u.liq.material.color.set('#3aa0ff');a.c0=new THREE.Color('#3aa0ff');a.c1=new THREE.Color('#9b4dff');a.p=mkPipeta();a.p.position.set(.12,.3,0);a.tmp.add(a.p);a.r=ring(.0098,.0435);a.g.add(a.r);a.H=0},
+ step(a,t,dt){a.g.position.y=.02*kk(t,0,.6);const q=kk(t,.6,1.3)-kk(t,3.3,4);a.p.position.set(mix(.12,0,q),mix(.3,.15,q),0);
+  if(t>1.3&&t<3.3)rate(a,14,dt,()=>emit(wp(a.p,0,-.002),V(0,-.03,0),COL.water,qq=>{if(qq.y<.0235+a.H){a.H=Math.min(.04,a.H+.0016);return true}}));
+  if(t>3.4)a.H=.04;a.g.userData.setH(a.H);a.r.visible=t<3.7;
+  const s=kk(t,3.9,4.3)-kk(t,5.8,6.2);a.g.rotation.z=.22*s*Math.sin(t*16);a.g.userData.liq.material.color.lerpColors(a.c0,a.c1,lin(t,4,5.8))}},
+gradeta:{dur:6,cam:[[0,.18,.34],[0,.07,0]],cap:[[0,'La gradeta aguanta els tubs d’assaig drets'],[1,'Treu-ne un quan l’hagis de fer servir'],[3.6,'Després torna’l a deixar al seu lloc']],
+ init(a){a.y6=a.g.children[6].position.y;a.y7=a.g.children[7].position.y},
+ step(a,t){const u=.11*(kk(t,1,2.2)-kk(t,3.6,4.8));a.g.children[6].position.y=a.y6+u;a.g.children[7].position.y=a.y7+u}},
+pipeta:{dur:8.5,up:true,cam:[[0,.2,.42],[0,.1,0]],cap:[[0,'Posa la punta de la pipeta dins del líquid'],[1.4,'Aspira amb la pera de goma, mai amb la boca'],[3,'Porta-la a l’altre recipient'],[4.8,'Deixa caure el líquid a poc a poc']],
+ init(a){a.A=mkBeaker(.03,.07,M.water,.7);a.A.position.x=-.05;a.B=mkBeaker(.03,.07,M.water,0);a.B.position.x=.06;a.tmp.add(a.A,a.B);
+  a.col=liquid(cyl(.0024,.0024,1,M.water,10));a.col.visible=false;a.g.add(a.col);a.bulb=a.g.children[1]},
+ step(a,t,dt){const dn=kk(t,.3,1.3)-kk(t,3,3.7),sd=kk(t,3.7,4.5),lo=kk(t,4.5,4.9)-kk(t,7.6,8.2);
+  a.g.position.set(mix(-.05,.06,sd),mix(.1,.008,dn)-.04*lo,0);
+  const sc=1-.3*(kk(t,1.4,1.8)-kk(t,1.9,2.9))-.15*(kk(t,4.9,5.3)-kk(t,7.4,7.8));a.bulb.scale.set(1,sc,1);
+  const c=t<4?.1*lin(t,1.9,2.9):.1*(1-lin(t,5.2,7.4));a.col.visible=c>.001;a.col.scale.y=Math.max(c,.0001);a.col.position.y=.004+c/2;
+  a.A.userData.setF(.7-.12*lin(t,1.9,2.9));const fB=.12*lin(t,5.2,7.4);a.B.userData.setF(fB);
+  if(t>5.2&&t<7.4)rate(a,10,dt,()=>drop(wp(a.g,0,0),.004+.07*fB))}},
+comptagotes:{dur:9,up:true,cam:[[0,.2,.4],[0,.08,0]],cap:[[0,'Prem la pera de goma i fica la punta dins del líquid'],[1.5,'Deixa anar la pera: el líquid puja pel tub'],[3,'Porta el comptagotes a sobre de l’altre recipient'],[4.6,'Prem a poc a poc: el líquid cau gota a gota']],
+ init(a){a.A=mkBeaker(.03,.07,M.water,.7);a.A.position.x=-.05;a.B=mkWatch();a.B.position.x=.06;a.tmp.add(a.A,a.B);
+  a.col=liquid(cyl(.0025,.0025,1,M.water,10));a.col.visible=false;a.g.add(a.col);a.bulb=a.g.userData.bulb;a.n=0},
+ step(a,t,dt){const dn=kk(t,.3,1.2)-kk(t,2.6,3.2),sd=kk(t,3.2,4),lo=kk(t,4,4.4)-kk(t,8.2,8.8);
+  a.g.position.set(mix(-.05,.06,sd),.1-.07*dn-.065*lo,0);
+  const sq=kk(t,.1,.5)-kk(t,1.5,2.1)+(t>4.6&&t<8.2?.25+.12*Math.max(0,Math.sin((t-4.6)*Math.PI*1.4)):0);a.bulb.scale.set(1+.15*sq,1-.35*sq,1+.15*sq);
+  const c=t<4.5?.045*lin(t,1.5,2.4):.045*(1-lin(t,4.6,8.2));a.col.visible=c>.0008;a.col.scale.y=Math.max(c,.0001);a.col.position.y=.002+c/2;
+  a.A.userData.setF(.7-.03*lin(t,1.5,2.4));
+  if(t>4.7&&t<8.1)rate(a,1.4,dt,()=>drop(wp(a.g,0,0),.006,COL.water,V(0,-.02,0)))}},
+balanca:{dur:9,cam:[[0,.3,.44],[0,.08,0]],cap:[[0,'Posa el recipient buit sobre el plat'],[1.8,'Prem el botó de tara: la balança marca 0,0 g'],[3.3,'Afegeix la substància amb l’espàtula'],[6.6,'Ara la balança marca només la massa de la sal']],
+ init(a){a.wg=mkWatch();a.wg.position.set(0,.3,0);a.tmp.add(a.wg);a.sp=mkSpat();a.sp.userData.salt.visible=true;a.sp.position.set(.25,.2,0);a.tmp.add(a.sp);
+  a.mo=mesh(new THREE.SphereGeometry(.012,16,8),M.salt);a.mo.visible=false;a.mo.position.y=.097;a.tmp.add(a.mo);a.ud=a.g.userData;a.tz=a.ud.tare.position.z},
+ step(a,t,dt){a.wg.position.y=mix(.3,.096,kk(t,.3,1.3));
+  let m=0;if(t>1.3)m=12.3*lin(t,1.3,1.6);if(t>2.4)m=12.3*(1-lin(t,2.4,2.6));
+  a.ud.tare.position.z=a.tz-.004*(kk(t,2.1,2.3)-kk(t,2.6,2.8));
+  const q=kk(t,3.2,3.9)-kk(t,6.2,6.9);a.sp.position.set(mix(.25,.078,q),mix(.2,.14,q),0);a.sp.rotation.x=(t>4&&t<6)?.25*Math.sin(t*20):0;
+  if(t>4&&t<6)rate(a,25,dt,()=>emit(wp(a.sp,-.078,0),V(jit(.01),0,jit(.01)),COL.white,qq=>qq.y<.1));
+  const sm=lin(t,4.15,6.15);if(t>2.6)m=5*sm;a.ud.draw(m);a.sp.userData.salt.visible=t<6.1;a.mo.visible=sm>0;const k=sm+.01;a.mo.scale.set(k,.45*k,k)}},
+termo:{dur:7.5,up:true,cam:[[0,.17,.46],[0,.1,0]],cap:[[0,'Posa el bulb del termòmetre dins del líquid'],[1.6,'Sense tocar el fons ni les parets del recipient']],
+ capf:a=>a.t>5.9?'Ja no puja més: l’aigua és a '+Math.round(a.T)+' °C':a.t>3?'Espera que la columna deixi de pujar: '+Math.round(a.T)+' °C':null,
+ init(a){a.h=mkBeaker(.035,.08,M.water,.7);a.tmp.add(a.h);a.T=20},
+ step(a,t,dt){const x=1-kk(t,.3,1.3),dn=kk(t,1.3,2.1);a.g.position.set(.1*x,mix(.1,.012,dn),0);
+  if(t>2.1)a.T=20+60*(1-Math.exp(-(t-2.1)/1));a.g.userData.setT(a.T);
+  rate(a,8,dt,()=>emit(V(jit(.05),.085,jit(.05)),V(0,.03,0),COL.white,q=>q.y>.22,{g:-.03,s:1.3}))}},
+flasco:{dur:6,cam:[[.05,.18,.42],[.05,.08,0]],cap:[[0,'Agafa el flascó i apunta el tub cap al recipient'],[1.6,'Prem-lo: surt un raig fi d’aigua destil·lada'],[4.4,'Serveix per esbandir el material']],
+ init(a){a.h=mkBeaker(.035,.08,M.water,0);a.h.position.x=.1;a.tmp.add(a.h);a.F=0},
+ step(a,t,dt){const u=kk(t,.3,1.3)-kk(t,4.4,5.3);a.g.position.y=.05*u;a.g.rotation.z=-.5*u;
+  const s=1-.07*(kk(t,1.5,1.7)-kk(t,4.1,4.3));a.g.scale.set(s,1,s);
+  if(t>1.6&&t<4.2){a.F=Math.min(.25,a.F+dt*.1);rate(a,60,dt,()=>{const p=wp(a.g,.046,.124),d=V(.6,-.8,0).applyAxisAngle(V(0,0,1),a.g.rotation.z).multiplyScalar(.35);emit(p,d,COL.water,q=>q.y<.004+.08*a.F)})}
+  a.h.userData.setF(a.F)}},
+vareta:{dur:6.5,up:true,cam:[[0,.2,.4],[0,.08,0]],cap:[[0,'Posa la vareta dins del vas'],[1,'Remena fent cercles suaus'],[3.5,'Sense picar fort les parets: el sucre es dissol']],
+ init(a){a.h=mkBeaker(.035,.08,M.water,.6);a.tmp.add(a.h);a.gr=[];for(let i=0;i<14;i++){const b=box(.005,.005,.005,M.salt);const an=i*2.4,r=.004+.022*Math.sqrt(i/14);b.position.set(Math.cos(an)*r,.004,Math.sin(an)*r);b.rotation.set(i,i*2,i);a.tmp.add(b);a.gr.push(b)}a.an=0},
+ step(a,t,dt){const dn=kk(t,0,.9)-kk(t,5.2,6),st=kk(t,.9,1.4)-kk(t,4.8,5.3);a.an+=dt*6*st;const an=a.an;
+  a.g.position.set(.016*Math.cos(an),mix(.12,.006,dn),.016*Math.sin(an));a.g.rotation.set(.18*Math.sin(an),0,-.18*Math.cos(an));
+  const s=1-lin(t,1.2,4.5);a.gr.forEach(b=>{b.visible=s>.02;b.scale.setScalar(Math.max(s,.01))})}},
+embut:{dur:9.5,cam:[[0,.24,.5],[0,.12,0]],cap:[[0,'L’embut es col·loca sobre un recipient'],[2.6,'A dins s’hi posa un paper de filtre plegat'],[3.8,'Aboca-hi la mescla a poc a poc'],[6.4,'La sorra queda al paper i l’aigua passa a sota']],
+ init(a){a.e=mkErlen(M.water);a.e.userData.setL(0);a.e.position.x=.22;a.tmp.add(a.e);
+  a.pa=mesh(new THREE.ConeGeometry(.038,.042,28,1,true),M.paper);a.pa.rotation.x=Math.PI;a.pa.visible=false;a.tmp.add(a.pa);
+  a.sd=mesh(new THREE.ConeGeometry(.026,.03,24),M.sand);a.sd.rotation.x=Math.PI;a.sd.visible=false;a.tmp.add(a.sd);
+  a.h=mkBeaker(.03,.07,M.mud,.6);a.h.position.x=-.22;a.tmp.add(a.h);a.L=0},
+ step(a,t,dt){const fy=.15*kk(t,.2,1)-.06*kk(t,1.9,2.5);a.g.position.y=fy;a.e.position.x=.22*(1-kk(t,1,1.9));
+  a.pa.visible=t>2.7;a.pa.position.y=fy+.072+.08*(1-kk(t,2.7,3.4));
+  const m=kk(t,3.4,4.3)-kk(t,6.6,7.4),ti=kk(t,4.2,4.7)-kk(t,6.2,6.8),p=lin(t,4.6,6.4);
+  a.h.position.set(mix(-.22,-.0795,m),.215*m,0);a.h.rotation.z=-1.3*ti;a.h.userData.setF(.6-.45*p);
+  if(t>4.6&&t<6.4)rate(a,35,dt,()=>drop(wp(a.h,.031,.071),fy+.065,COL.mud,V(.02,0,jit(.004))));
+  const sg=lin(t,4.8,7);a.sd.visible=sg>0;a.sd.scale.setScalar(Math.max(.01,sg));a.sd.position.y=fy+.052+.015*sg;
+  if(t>5.2&&t<8.8)rate(a,8,dt,()=>emit(V(0,fy-.001,0),V(0,-.02,0),COL.water,q=>{if(q.y<a.L+.002){a.L=Math.min(.03,a.L+.0012);return true}}));
+  a.e.userData.setL(a.L)}},
+morter:{dur:6.5,cam:[[0,.25,.22],[0,.02,0]],cap:[[0,'Posa els cristalls dins del morter'],[1,'Prem i fes girar la mà de morter'],[4,'Els cristalls es converteixen en pols']],
+ init(a){a.p=a.g.children[1];a.gr=[];for(let i=0;i<12;i++){const b=box(.006,.006,.006,M.salt),an=i*2.4,r=.004+.012*Math.sqrt(i/12);b.position.set(Math.cos(an)*r,.017,Math.sin(an)*r);b.rotation.set(i,i*2,i*3);a.g.add(b);a.gr.push(b)}
+  a.pw=mesh(new THREE.CylinderGeometry(.017,.017,.002,24),M.salt);a.pw.position.y=.014;a.pw.scale.set(.01,1,.01);a.g.add(a.pw)},
+ step(a,t){const g=kk(t,.8,1.3)-kk(t,5.2,5.8),an=t*5;
+  a.p.position.set(mix(.018,.008*Math.cos(an),g),mix(.05,.052,g),mix(0,.008*Math.sin(an),g));a.p.rotation.set(mix(0,.3*Math.sin(an),g),0,mix(-.45,-.3*Math.cos(an),g));
+  const s=1-.75*lin(t,1.2,4.6);a.gr.forEach(b=>b.scale.setScalar(s));const w=lin(t,1.5,4.6)+.01;a.pw.scale.set(w,1,w)}},
+vidre:{dur:6,cam:[[0,.16,.3],[0,.03,0]],cap:[[0,'Agafa una mica de sòlid amb l’espàtula'],[1.4,'Deixa’l caure sobre el vidre de rellotge'],[4,'Després el pots pesar a la balança']],
+ init(a){a.sp=mkSpat();a.sp.userData.salt.visible=true;a.sp.position.set(.25,.12,0);a.tmp.add(a.sp);a.mo=mesh(new THREE.SphereGeometry(.014,16,8),M.salt);a.mo.visible=false;a.mo.position.y=.001;a.tmp.add(a.mo)},
+ step(a,t,dt){const q=kk(t,.2,1.2)-kk(t,4.2,5);a.sp.position.set(mix(.25,.078,q),mix(.12,.05,q),0);a.sp.rotation.x=(t>1.4&&t<3.6)?.2*Math.sin(t*22):0;
+  if(t>1.5&&t<3.5)rate(a,25,dt,()=>emit(wp(a.sp,-.078,0),V(jit(.01),0,jit(.01)),COL.white,qq=>qq.y<.006));
+  const s=lin(t,1.6,3.6),k=s+.01;a.sp.userData.salt.visible=t<3.5;a.mo.visible=s>0;a.mo.scale.set(k,.45*k,k)}},
+capsula:{dur:8.5,cam:[[0,.33,.48],[0,.12,0]],cap:[[0,'La càpsula es posa sobre un trípode amb reixeta'],[1.2,'S’escalfa amb el bec Bunsen i l’aigua s’evapora'],[5.6,'Al final queda el sòlid: la sal'],[7,'Està molt calenta: agafa-la amb pinces']],
+ init(a){a.tr=mkTripod();a.bn=mkBunsen();a.tmp.add(a.tr,a.bn);a.g.position.y=TOP;a.g.userData.set(1,0)},
+ step(a,t,dt){const on=t>1&&t<6.2;a.bn.userData.set(on,100,t);const p=lin(t,1.5,5.6);a.g.userData.set(1-p,p);
+  if(on&&p<1)rate(a,10,dt,()=>emit(V(jit(.05),TOP+.03,jit(.05)),V(0,.05,0),COL.white,q=>q.y>.34,{g:-.05,s:1.5}))}},
+espatula:{dur:6,cam:[[-.03,.22,.44],[-.03,.07,0]],cap:[[0,'Fes servir una espàtula neta'],[1,'Agafa una mica de sòlid del pot'],[2.6,'Deixa’l caure on el necessitis'],[4.6,'No toquis mai els productes amb les mans']],
+ init(a){a.j=mkJar();a.j.position.set(-.17,.05,0);a.j.userData.lid.position.set(-.04,-.041,-.075);a.tmp.add(a.j);a.wg=mkWatch();a.wg.position.x=.1;a.tmp.add(a.wg);
+  a.mo=mesh(new THREE.SphereGeometry(.01,14,8),M.salt);a.mo.position.set(.1,.001,0);a.mo.visible=false;a.tmp.add(a.mo);
+  a.K=[[0,-.078,.0045],[.3,-.078,.0045],[1.1,-.17,.15],[1.6,-.17,.098],[2.1,-.17,.15],[3,.1,.05],[4.4,.1,.05],[5.4,-.078,.0045]]},
+ step(a,t,dt){const [x,y]=keys(a.K,t);a.g.position.set(x+.078,y-.003,0);a.g.rotation.x=.9*(kk(t,3,3.3)-kk(t,3.8,4.1));
+  a.g.userData.salt.visible=t>1.6&&t<3.35;
+  if(t>3.2&&t<3.6)rate(a,40,dt,()=>emit(V(.1+jit(.01),.045,jit(.01)),V(0,0,0),COL.white,qq=>qq.y<.006));
+  const s=lin(t,3.3,3.9),k=s+.01;a.mo.visible=s>0;a.mo.scale.set(k,.45*k,k)}},
+bunsen:{dur:8,cam:[[0,.17,.36],[0,.09,0]],cap:[[0,'Obre el gas i encén el bec amb un encenedor'],[2.4,'Amb l’entrada d’aire tancada, la flama és groga'],[3.6,'Gira l’anella per obrir l’aire: la flama es torna blava'],[6,'La flama blava és la més calenta. No la deixis mai sola']],
+ init(a){a.l=mkLighter();a.l.userData.lit(true);a.l.position.set(.15,.095,0);a.tmp.add(a.l);a.g.userData.set(false,0,0)},
+ step(a,t){const q=kk(t,.8,1.8)-kk(t,2.4,3.2);a.l.position.x=mix(.15,.026,q);a.g.userData.set(t>1.9,100*kk(t,3.6,5.6),t)}},
+pinces:{dur:8.5,cam:[[.07,.24,.44],[.07,.14,0]],cap:[[0,'Les pinces serveixen per agafar objectes calents o petits'],[1.2,'Obre-les i agafa el tub per la part de dalt'],[3,'Així el pots escalfar sense cremar-te'],[6.6,'També serveixen per agafar una càpsula calenta']],
+ init(a){a.tb=mkTub();a.tb.position.set(.05,.25,0);a.tmp.add(a.tb);a.bn=mkBunsen();a.bn.position.x=.17;a.bn.userData.set(false,100,0);a.tmp.add(a.bn);a.gy=a.g.position.y},
+ step(a,t){const u=kk(t,0,1),sl=kk(t,1,2),cl=kk(t,2.2,2.7),lf=kk(t,3,4),mv=kk(t,4,5.2);
+  a.g.userData.open(mix(.2,.114,cl));
+  a.g.position.x=mix(mix(-.06,-.16,u),-.06,sl)+.12*mv;a.g.position.y=mix(a.gy,.1,u)+.13*lf;
+  a.tb.position.set(.05+.12*mv,.25*(1-kk(t,0,.9))+.13*lf,0);a.bn.userData.set(t>4.6,100,t)}}
+};
+const PR={
+/* ===== Explora ===== */
+explora:{n:'Explora',tip:'Toca un grup per veure’n els instruments',cam:[[0,.62,.72],[0,.03,.03]],polar:1.35,
+ init(){
+  S.items={};S.qm={};S.anim=null;S.hov=null;S.played=null;S.newly=null;S.cmap={};
+  const deco=new THREE.Group();group.add(deco);S.deco=deco;
+  const mat=(c,w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.001,d),new THREE.MeshStandardMaterial({color:CATS[c][1],transparent:true,opacity:.32,roughness:.8}));m.position.set(x,.0005,z);m.receiveShadow=true;return m};
+  if(EXS.v==='cats'){
+   this.tip='Toca un grup per veure’n els instruments';
+   Object.keys(CATS).forEach((c,i)=>{const x=i%2?.14:-.14,z=i<2?-.12:.17,m=mat(c,.26,.27,x,z);m.userData.tap='cat:'+c;group.add(m);S.taps.push(m);
+    const w=placeModel(REP[c],x,z-.02);w.userData.tap='cat:'+c;group.add(w);S.taps.push(w);S.cmap[c]=w;
+    const sp=sprite(CATS[c][0],'#ffffff',.026,CATS[c][1]);sp.position.set(x,.02,z+.085);deco.add(sp);
+    const n=CI[c].filter(id=>VIST.has(id)).length,cs=sprite(n+' de '+CI[c].length,'#ffffff',.02);cs.position.set(x,.02,z+.115);deco.add(cs)});
+  }else{
+   this.tip='Toca un instrument per descobrir-lo';
+   const c=EXS.c,L=LAY[c];deco.add(mat(c,L.w,.5,0,.06));
+   const sp=sprite(CATS[c][0],'#ffffff',.03,CATS[c][1]);sp.position.set(0,.02,.32);deco.add(sp);
+   for(const id in L.p)this.put(S,id);
+  }
+  this.cam=this.camFor();
+ },
+ put(s,id){const [x,z]=LAY[EXS.c].p[id],w=placeModel(id,x,z);group.add(w);s.taps.push(w);s.items[id]=w;
+  if(!s.qm[id]){w.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(w),q=sprite('?','#ffffff',.026,'#ff6a13');q.position.set(x,b.max.y+.03,z);s.deco.add(q);s.qm[id]=q}
+  s.qm[id].visible=!VIST.has(id);return w},
+ camFor(){if(EXS.v==='cats')return [[0,.62,.72],[0,.03,.03]];const L=LAY[EXS.c];if(EXS.v==='cat'||!L.p[EXS.sel])return L.cam;const [x,z]=L.p[EXS.sel];return [[x*.6,.25,z+.38],[x,.07,z]]},
+ go(){flyTo(...this.camFor())},
+ open(s,id){EXS.sel=id;EXS.v='item';s.newly=null;if(!VIST.has(id)){VIST.add(id);saveV();s.newly=id;s.qm[id].visible=false}this.go()},
+ tap(s,id){if(s.anim)return;if(id.startsWith('cat:')){this.act(s,'cat',id.slice(4));return}if(IB[id])this.open(s,id)},
+ hover(s,id){s.hov=!s.anim&&id?id:null},
+ overlay(s){const h=s.hov;if(!h||s.anim)return '';if(h.startsWith('cat:'))return CATS[h.slice(4)][0];return VIST.has(h)?IB[h].n:'? Toca’l per descobrir-lo'},
+ caption(s){if(!s.anim)return '';const {A,a}=s.anim;return (A.capf&&A.capf(a))||A.cap.filter(c=>a.t>=c[0]).pop()[1]},
+ play(s){const id=EXS.sel,A=ANIM[id];if(!A||s.anim||!s.items[id])return;const w=s.items[id];
+  for(const k in s.items)s.items[k].visible=k===id;s.deco.visible=false;
+  w.position.set(0,0,0);w.rotation.set(0,0,0);w.updateMatrixWorld(true);
+  const g=w.children[0];if(A.up&&LY[id]){g.rotation.set(0,0,0);g.position.set(0,0,0)}
+  const tmp=new THREE.Group();group.add(tmp);const a={w,g,tmp,t:0,f:{},acc:0};parts=[];A.init&&A.init(a);s.anim={id,A,a};s.hov=null;
+  flyTo(...(A.cam||[[0,.2,.42],[0,.08,0]]))},
+ stop(s,move){const {id,a}=s.anim;s.anim=null;group.remove(a.tmp);dispose(a.tmp);const old=s.items[id];group.remove(old);dispose(old);s.taps=s.taps.filter(o=>o!==old);
+  this.put(s,id);for(const k in s.items)s.items[k].visible=true;s.deco.visible=true;parts=[];s.played=id;if(move)this.go()},
+ update(s,dt){
+  if(s.anim){const {A,a}=s.anim;a.t+=dt;A.step(a,a.t,dt);if(a.t>=A.dur){this.stop(s,true);return true}return false}
+  for(const c in s.cmap){const w=s.cmap[c],on=s.hov==='cat:'+c;w.position.y+=((on?.025:0)-w.position.y)*Math.min(1,dt*6);w.rotation.y+=dt*(on?1.2:.25)}
+  for(const id in s.items){const w=s.items[id],on=EXS.v==='item'&&id===EXS.sel;w.position.y+=((on?.02:0)-w.position.y)*Math.min(1,dt*6);if(on)w.rotation.y+=dt*.6;else w.rotation.y*=Math.max(0,1-dt*6)}
+  for(const id in s.qm){const q=s.qm[id];if(q.visible)q.material.opacity=.75+.25*Math.sin(performance.now()/300+q.position.x*20)}},
+ panel(s){
+  const tot=INFO.filter(o=>VIST.has(o.id)).length;
+  if(EXS.v==='cats')return `<h2>Classificació del material</h2><p class="goal">Els instruments del laboratori s’agrupen segons per a què serveixen. Tria un grup, aquí o a la taula, i descobreix-ne tots els instruments.</p><div class="bar"><i style="width:${tot/INFO.length*100}%"></i></div><p class="goal">Has descobert ${tot} de ${INFO.length} instruments.</p><div class="acts">${Object.keys(CATS).map(c=>{const ids=CI[c],n=ids.filter(i=>VIST.has(i)).length;return `<button class="act cat" data-a="cat" data-v="${c}" style="--c:${CATS[c][1]}"><strong>${CATS[c][0]}</strong><small>${CATS[c][2]}</small><span class="cnt">${n===ids.length?'✓ ':''}${n} de ${ids.length} descoberts</span></button>`}).join('')}</div>${tot===INFO.length?'<div class="msg ok" style="margin-top:12px"><strong>Has descobert tots els instruments!</strong> Ara posa’t a prova a l’apartat Repte.</div>':''}${tot?'<button class="act back" data-a="forget" style="margin-top:12px">Torna a amagar-los tots</button>':''}`;
+  if(EXS.v==='cat'){const c=EXS.c,ids=CI[c],n=ids.filter(i=>VIST.has(i)).length,ks=Object.keys(CATS),nx=ks[(ks.indexOf(c)+1)%ks.length];
+   return `<button class="act back" data-a="cats">← Tots els grups</button><h2>${CATS[c][0]}</h2><p class="goal">${CATS[c][2]}</p><div class="bar"><i style="width:${n/ids.length*100}%;background:${CATS[c][1]}"></i></div>${n<ids.length?'<p class="hint">Toca un instrument a la taula per saber com es diu, per a què serveix i com es fa servir. Els que tenen un ? encara no els has descobert.</p>':`<div class="msg ok"><strong>Has descobert tots els instruments d’aquest grup!</strong></div>`}<div class="chips">${ids.map(i=>`<button class="chip" data-a="sel" data-v="${i}" style="--c:${CATS[c][1]}">${VIST.has(i)?IB[i].n:'?'}</button>`).join('')}</div>${n===ids.length?`<div class="acts" style="margin-top:12px"><button class="act main" data-a="cat" data-v="${nx}">Grup següent: ${CATS[nx][0]} →</button></div>`:''}`}
+  const o=IB[EXS.sel],c=CATS[o.c],ids=CI[o.c],n=ids.filter(i=>VIST.has(i)).length,fs=FOTO[o.id]||[];
+  return `<button class="act back" data-a="cat" data-v="${o.c}">← ${c[0]}</button>${fs.length?`<div class="fotos fr">${fs.map(f=>`<figure><img src="fotos/${f[0]}.jpg" alt="Fotografia: ${f[1]}" loading="lazy"><figcaption>A la realitat</figcaption></figure>`).join('')}</div>`:''}<h2>${o.n}</h2><div class="tags"><span class="tag" style="--c:${c[1]}">${c[0]}</span><span class="tag" style="--c:#8796a0">${o.m}</span>${s.newly===o.id?'<span class="tag" style="--c:#1f9d55"><strong>Nou!</strong></span>':''}</div><h3>Per a què serveix</h3><p class="us">${o.u}</p><div class="acts" style="margin-top:12px;clear:both">${s.anim?'<button class="act" data-a="stop">■ Atura l’animació</button>':`<button class="act main" data-a="play">▶ ${s.played===o.id?'Torna a veure com es fa servir':'Mira com es fa servir'}</button>`}</div>${s.anim||s.played===o.id?`<h3>Com es fa servir</h3><p>${o.h}</p>`:''}<div class="warn"><strong>Compte!</strong> ${o.w}</div><div class="nav"><button class="act" data-a="prev">← Anterior</button><button class="act" data-a="nexti">Següent →</button></div><p class="goal" style="margin-top:10px">${n} de ${ids.length} descoberts en aquest grup</p>`},
+ act(s,a,v){
+  if(s.anim&&a!=='play')this.stop(s,a==='stop');
+  if(a==='cats'){EXS.v='cats';load('explora')}
+  if(a==='cat'){const same=EXS.c===v&&EXS.v!=='cats';EXS.v='cat';EXS.c=v;if(same)this.go();else load('explora')}
+  if(a==='sel')this.open(s,v);
+  if(a==='prev'||a==='nexti'){const ids=CI[IB[EXS.sel].c],k=ids.indexOf(EXS.sel);this.open(s,ids[(k+(a==='prev'?ids.length-1:1))%ids.length])}
+  if(a==='play')this.play(s);
+  if(a==='forget'){VIST.clear();saveV();load('explora')}
+ }},
+/* ===== Repte ===== */
+repte:{n:'Repte',tip:'Toca l’instrument correcte',cam:[[0,.4,.75],[0,.08,0]],
+ init(){
+  if(!Q)newQuiz();S.items={};S.spin=null;if(Q.done){this.cam=[[0,.4,.75],[0,.08,0]];return}
+  const q=Q.qs[Q.i];
+  if(q.t==='us'){q.opts.forEach((id,i)=>{const x=-.27+i*.18,w=placeModel(id,x,0);group.add(w);S.taps.push(w);S.items[id]=w;if(Q.ans!==null){const sp=sprite(IB[id].n,id===q.id?'#b9f3c8':id===Q.ans?'#ffb4ae':'#ffffff',.02);sp.position.set(x,.3,0);group.add(sp)}});this.cam=[[0,.4,.75],[0,.1,0]]}
+  else{const w=placeModel(q.id,0,0);group.add(w);S.items[q.id]=w;S.spin=w;this.cam=[[0,.24,.48],[0,.07,0]]}
+ },
+ answer(id){const q=Q.qs[Q.i];if(Q.ans!==null)return;Q.ans=id;if(id===q.id)Q.score++},
+ tap(s,id){const q=Q.qs[Q.i];if(!q||q.t!=='us'||Q.ans!==null||!IB[id])return;this.answer(id);load('repte')},
+ update(s,dt){if(s.spin)s.spin.rotation.y+=dt*.7;if(Q&&!Q.done&&Q.ans!==null&&Q.qs[Q.i].t==='us'){const w=s.items[Q.qs[Q.i].id];w.position.y+=(.03-w.position.y)*Math.min(1,dt*5)}},
+ panel(s){
+  if(Q.done){let best=0;try{best=+localStorage.getItem('lab3d-millor')||0}catch(e){}const sc=Q.score,m=sc>=9?'Ets un expert del laboratori!':sc>=6?'Molt bé! Repassa els que has fallat a l’apartat Explora.':'Torna a l’apartat Explora i prova-ho de nou.';return `<h2>Repte acabat</h2><p class="goal">Has encertat</p><div class="big">${sc} / 10</div><p>${m}</p><p class="goal">Millor puntuació: ${Math.max(best,sc)} / 10</p><div class="acts"><button class="act main" data-a="again">Torna-hi</button></div>`}
+  const q=Q.qs[Q.i],o=IB[q.id],a=Q.ans,good=a===q.id;
+  let h=`<p class="goal">Pregunta ${Q.i+1} de 10 · Encerts: ${Q.score}</p><div class="bar"><i style="width:${(Q.i+(a!==null))*10}%"></i></div>`;
+  if(q.t==='us')h+=`<h2>Quin instrument faries servir per ${o.q}?</h2><p class="hint">${a===null?'Toca l’instrument correcte a la taula. Pots girar la vista per veure’ls millor.':'Ara pots veure el nom de cada instrument.'}</p>`;
+  else h+=`<h2>Com es diu aquest instrument?</h2><div class="acts">${q.opts.map(id=>`<button class="act${a===null?'':id===q.id?' good':id===a?' bad':''}" data-a="ans" data-v="${id}" ${a!==null?'disabled':''}>${IB[id].n}</button>`).join('')}</div>`;
+  if(a!==null)h+=`<div class="msg ${good?'ok':'no'}" style="margin-top:12px"><strong>${good?'Correcte!':'No és aquest.'}</strong> ${good?'':'La resposta correcta és: '+o.n+'. '}${o.n}: serveix per ${o.u.charAt(0).toLowerCase()+o.u.slice(1)}</div><div class="acts"><button class="act main" data-a="nextq">${Q.i<9?'Següent pregunta':'Veure el resultat'}</button></div>`;
+  return h;
+ },
+ act(s,a,v){
+  if(a==='ans')this.answer(v);
+  if(a==='nextq'){Q.ans=null;Q.i++;if(Q.i>=10){Q.done=true;try{const b=+localStorage.getItem('lab3d-millor')||0;if(Q.score>b)localStorage.setItem('lab3d-millor',Q.score)}catch(e){}}}
+  if(a==='again')newQuiz();
+  load('repte');
+ }},
+/* ===== 1. Pesar sal ===== */
+pesar:{n:'Pesa 5 g de sal',sub:'Balança, vidre de rellotge, espàtula',goal:'Has de pesar exactament 5,0 g de sal per preparar una dissolució.',
+ cam:[[.03,.42,.74],[0,.09,-.03]],
+ steps:['Posa el vidre de rellotge al plat','Prem el botó Tara','Aboca sal fins que marqui 5,0 g'],
+ hint:['Agafa el vidre de rellotge i deixa’l sobre el plat de la balança.','Toca el botó taronja Tara de la balança perquè marqui 0,0 g.','Agafa el pot de sal i porta’l a prop del vidre: s’inclinarà i la sal caurà gra a gra. Si et passes, passa l’espàtula pel vidre per treure’n.'],
+ ok:[[s=>s.glassOn,'Molt bé! La balança marca la massa del vidre de rellotge.'],[s=>s.glassOn&&s.tared,'Perfecte: ara marca 0,0 g. Ja pots afegir la sal.'],[s=>s.checked,'Exacte! Has pesat 5,0 g de sal.']],
+ init(){
+  const b=mkBalance();b.g.position.set(0,0,-.02);group.add(b.g);S.bal=b;S.taps.push(b.tare,b.plate);S.warn=mesh(new THREE.TorusGeometry(.088,.0025,8,64),new THREE.MeshBasicMaterial({color:'#ff6a13'}),false);S.warn.rotation.x=Math.PI/2;S.warn.position.set(0,.097,-.02);S.warn.visible=false;group.add(S.warn);
+  S.gl=addD('glass',mkWatch(),V(-.19,0,.11),{lift:.15});
+  addD('jar',mkJar(),V(-.21,.05,-.11),{lift:.2,pour:{mouth:V(0,.06,0),ang:2.15}});
+  addD('spat',mkSpat(),V(.215,.0015,.1),{lift:.14});
+  Object.assign(S,{PC:V(0,.096,-.02),glassOn:false,tare:0,tared:false,checked:false,falling:[],inG:[],onP:[],onT:[],acc:0,sp:0});
+  S.grain=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.0021,0),M.salt,900);S.grain.castShadow=true;S.grain.count=0;group.add(S.grain);
+  b.draw(0,true);
+ },
+ gross:s=>(s.glassOn?18.6+s.inG.length*.02:0)+s.onP.length*.02,
+ net(s){return this.gross(s)-s.tare},
+ pourTarget:s=>({c:V(s.PC.x,.11,s.PC.z),r:.085}),
+ overlay:s=>s.onP.length?'Hi ha sal al plat: toca’l per netejar-lo':'',
+ spawn(s,k,m,dt){
+  if(s.falling.length+s.inG.length+s.onP.length+s.onT.length>=900)return;
+  s.acc+=dt*30;while(s.acc>=1){s.acc--;s.falling.push({p:m.clone().add(V((Math.random()-.5)*.01,0,(Math.random()-.5)*.01)),v:V((Math.random()-.5)*.03,0,(Math.random()-.5)*.03)})}
+  if(!s.glassOn)say('no','Compte! Estàs abocant la sal directament sobre el plat. Això no es fa mai: embruta la balança i no la pots recollir.');
+  else if(!s.tared)say('info','Recorda: abans d’abocar la sal cal prémer Tara; si no, la pantalla també compta el vidre.');
+ },
+ tap(s,n){if(n==='plate'){if(s.onP.length){s.onP=[];s.msg=['info','Plat net! Recorda: la sal sempre damunt d’un recipient.']}return}if(n!=='tara')return;s.tare=this.gross(s);s.tared=s.glassOn;if(!s.glassOn)s.msg=['info','La balança ja és a zero. Ara posa-hi el vidre de rellotge.'];else if(s.inG.length)s.msg=['info','Has fet la tara amb sal a dins: ara la pantalla només compta la sal que afegeixis a partir d’ara.']},
+ drop(s,k){if(k!=='glass')return false;const p=s.T.glass;if(nearP(k,s.PC,.15)){s.T.glass.set(s.PC.x,s.PC.y,s.PC.z);s.glassOn=true;return true}s.glassOn=false;s.tared=false;return false},
+ update(s,dt){
+  const gp=s.gl.position,ud=s.gl.userData,A=ud.A;
+  const mound=(n,r)=>{const rp=.012+.0016*Math.sqrt(n),h=.0012*Math.sqrt(n);return Math.max(0,h*(1-r/rp))};
+  for(let i=s.falling.length-1;i>=0;i--){const g=s.falling[i];g.v.y-=9.8*dt;g.p.addScaledVector(g.v,dt);
+   const rg=Math.hypot(g.p.x-gp.x,g.p.z-gp.z),rp=flat(g.p,s.PC);
+   if(rg<A*.95&&g.p.y<=gp.y+ud.surf(rg)+mound(s.inG.length,rg)+.004){s.inG.push(V(g.p.x-gp.x,ud.surf(rg)+mound(s.inG.length,rg)+.0015,g.p.z-gp.z));s.falling.splice(i,1);continue}
+   if(rp<.085&&g.p.y<=.098&&!(s.glassOn&&rg<A)){s.onP.push(V(g.p.x,.098,g.p.z));s.falling.splice(i,1);if(s.onP.length===1)panel();continue}
+   if(g.p.y<=.002){s.onT.push(V(g.p.x,.0015,g.p.z));s.falling.splice(i,1);if(s.onT.length===1)panel()}}
+  const sp=s.O.spat;sp.userData.salt.visible=false;
+  if(s.drag==='spat'){const bx=sp.position.x-.075,bz=sp.position.z,over=s.glassOn&&Math.hypot(bx-gp.x,bz-gp.z)<.045;s.T.spat.y=over?gp.y+.02:.14;
+   if(over&&s.inG.length){s.sp+=dt*20;sp.userData.salt.visible=true;while(s.sp>=1&&s.inG.length){s.sp--;let bi=0,by=-1;for(let j=Math.max(0,s.inG.length-40);j<s.inG.length;j++)if(s.inG[j].y>by){by=s.inG[j].y;bi=j}s.inG.splice(bi,1)}}}
+  s.O.jar.userData.lid.visible=s.tilt.jar<.3;
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),one=V(1,1,1),t=V(0,0,0);let n=0;const put=(x,y,z,k=1)=>{if(n<900){m4.compose(t.set(x,y,z),q,one.setScalar(k));s.grain.setMatrixAt(n++,m4)}};
+  for(const g of s.falling)put(g.p.x,g.p.y,g.p.z);for(const g of s.inG)put(gp.x+g.x,gp.y+g.y,gp.z+g.z);for(const g of s.onP){if(s.glassOn){const dx=g.x-s.PC.x,dz=g.z-s.PC.z,r=Math.hypot(dx,dz);if(r<.064){const a=r>1e-4?Math.atan2(dz,dx):Math.random()*6.28,rr=.066+Math.random()*.014;g.x=s.PC.x+Math.cos(a)*rr;g.z=s.PC.z+Math.sin(a)*rr}}put(g.x,g.y,g.z,1.8)}s.warn.visible=s.onP.length>0;if(s.warn.visible){s.wt=(s.wt||0)+dt;s.warn.scale.setScalar(1+.025*Math.sin(s.wt*6))}for(const g of s.onT)put(g.x,g.y,g.z);
+  s.grain.count=n;s.grain.instanceMatrix.needsUpdate=true;s.bal.draw(this.net(s));
+ },
+ buttons(s){let b='';if(s.onP.length)b+='<button class="act" data-a="clean">Neteja el plat de la balança</button>';if(s.onT.length)b+='<button class="act" data-a="table">Recull la sal vessada a la taula</button>';if(s.step===2)b+='<button class="act ok" data-a="check">Ja marca 5,0 g</button>';return b},
+ act(s,a){
+  if(a==='clean'){s.onP=[];s.msg=['info','Plat net. Recorda: la sal sempre damunt d’un recipient.']}
+  if(a==='table'){s.onT=[];s.msg=null}
+  if(a==='check'){const n=r1(this.net(s));if(s.onP.length)s.msg=['no','Hi ha sal directament al plat: neteja’l abans.'];else if(!s.tared)s.msg=['no','No has fet la tara amb el vidre: la pantalla també compta el vidre.'];else if(Math.abs(n-5)<.05)s.checked=true;else s.msg=['no',n<5?'Encara en falta: aboca’n una mica més.':'T’has passat: treu-ne una mica amb l’espàtula.']}
+ }},
+/* ===== 2. Mesurar volum ===== */
+mesurar:{n:'Mesura 40 mL d’aigua',sub:'Proveta, flascó rentador, pipeta',goal:'Necessites exactament 40 mL d’aigua per a un experiment.',
+ cam:[[0,.19,.42],[0,.1,0]],polar:1.68,
+ steps:['Omple la proveta fins a 40 mL'],
+ hint:['Agafa el flascó rentador i porta’l a prop de la proveta: s’inclinarà i en sortirà aigua. Mira la lupa: la part de baix de la corba que fa l’aigua (el menisc) ha de tocar la ratlla de 40. Si et passes, agafa la pipeta i fica-la dins la proveta per treure’n.'],
+ ok:[[s=>s.checked,'Exacte! La part de baix del menisc toca la ratlla de 40 mL. Així es llegeix sempre una proveta.']],
+ init(){
+  S.Z=V(0,0,0);S.pv=mkProveta();group.add(S.pv);
+  addD('wash',centered(mkFlasco(),.14),V(.15,.07,0),{lift:.27,pour:{mouth:V(.045,.055,0),ang:.75}});
+  addD('pip',mkPipeta(),V(-.13,0,0),{lift:.24});
+  S.sMen=sprite('Menisc','#b9e3ff',.012);S.sMen.visible=false;group.add(S.sMen);
+  Object.assign(S,{v:0,checked:false,acc:0});
+ },
+ lvl:s=>.008+.19*s.v/100,
+ zoom(s){return {y:Math.max(.02,this.lvl(s))}},
+ pourTarget(s){if(s.step>0)return null;return {c:V(s.Z.x,.225,s.Z.z),r:.02}},
+ spawn(s,k,m,dt){s.acc+=dt*25;while(s.acc>=1){s.acc--;emit(m.clone().add(V((Math.random()-.5)*.002,0,(Math.random()-.5)*.002)),V(0,-.05,0),COL.water,p=>{if(flat(p,s.Z)<.0125&&p.y<=this.lvl(s)){s.v=Math.min(100,s.v+.1);return true}return p.y<=.001})}},
+ drop:()=>false,
+ update(s,dt){
+  s.pv.userData.setV(Math.round(s.v*20)/20);const L=this.lvl(s);
+  if(s.drag==='pip'&&raw.pip&&flat(raw.pip,s.Z)<.035){s.T.pip.set(s.Z.x,Math.max(.012,L-.018),s.Z.z);if(s.step===0&&s.O.pip.position.y<L-.004&&s.v>0)s.v=Math.max(0,s.v-dt)}
+  s.sMen.visible=s.v>4;s.sMen.position.set(.05,L+.006,0);
+ },
+ buttons(s){return s.step===0?'<button class="act ok" data-a="check">Ja tinc 40 mL</button>':''},
+ act(s,a){
+  if(a==='check'){const d=s.v-40;if(Math.abs(d)<=.5){s.v=40;s.checked=true}else s.msg=['no',d<0?'Encara en falta. Mira la lupa: la part de baix del menisc ha de tocar la ratlla de 40.':'T’has passat. Treu-ne una mica amb la pipeta.']}
+ }},
+
+/* ===== 3. Escalfar ===== */
+escalfar:{n:'Escalfa aigua fins que bulli',sub:'Bec Bunsen, trípode, termòmetre',goal:'Escalfa aigua amb el bec Bunsen i observa què fa la temperatura.',
+ cam:[[.02,.4,.7],[.02,.08,.06]],
+ steps:['Posa el vas de precipitats sobre el trípode','Acosta l’encenedor i obre el gas','Posa el termòmetre dins l’aigua','Observa l’aigua quan bull','Tanca la clau del gas'],
+ hint:['Quin recipient es pot escalfar? Arrossega’l sobre la reixeta del trípode.','Primer arrossega l’encenedor fins a la boca del tub del bec. Després toca la clau del gas, a la paret.','Arrossega el termòmetre dins del vas.','Espera que l’aigua bulli i fixa’t en la temperatura que marca el termòmetre (a sota de la imatge).','Toca la clau del gas per tancar-la.'],
+ ok:[[s=>s.on,'Correcte! El vas de precipitats es pot escalfar.'],[s=>s.gas,'El bec és encès! Ara l’aigua s’escalfa.'],[s=>s.tIn,'Molt bé! Ara observa el termòmetre.'],[s=>s.ans,'Correcte! Mentre l’aigua bull, la temperatura es manté a 100 °C. Ara apaga el bec.'],[s=>!s.gas,'Pràctica acabada! Has escalfat aigua fins que ha bullit, amb seguretat.']],
+ init(){
+  S.B=V(0,0,-.02);const bn=mkBunsen();bn.position.copy(S.B);group.add(bn);S.bn=bn;
+  const tp=mkTripod();tp.position.copy(S.B);group.add(tp);
+  S.tap=mkGasTap(.3,S.B);group.add(S.tap.g);S.taps.push(S.tap.hit);
+  S.vb=mkBeaker(.035,.08,M.water,.6);addD('vas',S.vb,V(-.24,0,.16),{lift:.2});
+  addD('prov',mkProveta(),V(-.155,0,.2),{lift:.06});
+  addD('vidre',mkWatch(),V(-.07,0,.25),{lift:.15});
+  addD('lighter',mkLighter(),V(.25,0,.17),{lift:.12});
+  addD('termo',mkThermo(),V(.2,.0045,.06),{lift:.3,rest:new THREE.Euler(0,0,-Math.PI/2)});
+  Object.assign(S,{on:false,lit:false,gas:false,air:100,tIn:false,temp:20,boil:0,asked:false,ans:false,acc:0,st:0,t:0});
+ },
+ upright:(s,k)=>k==='termo'&&s.tIn,
+ tap(s,n){if(n!=='gas')return;if(s.gas){s.gas=false;return}if(!s.lit){s.msg=['no','Compte! Sortiria gas sense flama. Primer acosta l’encenedor encès a la boca del tub.'];return}s.gas=true;s.lit=false;goHome('lighter')},
+ drop(s,k){const p=s.T[k];
+  if(['vas','prov','vidre'].includes(k)&&nearP(k,s.B,.16,TOP)){if(k==='vas'){s.T.vas.set(s.B.x,TOP,s.B.z);s.on=true;return true}s.msg=['no',k==='prov'?'La proveta no s’ha d’escalfar mai: el vidre es deforma.':'El vidre de rellotge no s’escalfa directament i hi cap molt poca aigua.'];return false}
+  if(k==='lighter'){if(nearP(k,s.B,.1,.11)){s.T.lighter.set(s.B.x+.038,.098,s.B.z);s.lit=true;return true}s.lit=false;return false}
+  if(k==='termo'&&nearP(k,s.B,.18,TOP+.05)){if(s.on){s.T.termo.set(s.B.x+.012,TOP+.004,s.B.z);s.tIn=true;return true}s.msg=['info','Primer posa el vas d’aigua sobre el trípode.']}
+  if(k==='termo')s.tIn=false;
+  if(k==='vas'){s.on=false;if(s.tIn){s.tIn=false;goHome('termo')}}
+  return false},
+ update(s,dt){
+  s.t+=dt;s.bn.userData.set(s.gas,s.air,s.t);s.tap.set(s.gas);s.O.lighter.userData.lit(s.drag==='lighter'||s.lit);
+  let ret=false;
+  if(s.gas&&s.on){if(s.temp<100)s.temp=Math.min(100,s.temp+dt*8);else{s.boil+=dt;if(s.step===3&&s.boil>2&&!s.asked){s.asked=true;ret=true}}}
+  else if(s.temp>20){s.temp=Math.max(20,s.temp-dt*1.5);s.boil=0}
+  s.O.termo.userData.setT(s.tIn?s.temp:20);
+  if(s.on&&s.gas&&s.temp>=96){const surf=TOP+.048;s.acc+=dt*(s.temp>=100?40:10);while(s.acc>=1){s.acc--;const a=Math.random()*6.28,r=Math.random()*.03;emit(V(s.B.x+Math.cos(a)*r,TOP+.004,s.B.z+Math.sin(a)*r),V(0,.06+Math.random()*.05,0),COL.white,p=>p.y>=surf,{g:0,s:.6+Math.random()})}
+   if(s.temp>=100){s.st+=dt*12;while(s.st>=1){s.st--;emit(V(s.B.x+(Math.random()-.5)*.05,TOP+.085,s.B.z+(Math.random()-.5)*.05),V((Math.random()-.5)*.01,.05,(Math.random()-.5)*.01),COL.white,p=>p.y>.38,{g:-.05,s:2.2})}}}
+  return ret;
+ },
+ overlay:s=>s.tIn?`Termòmetre: ${Math.round(s.temp)} °C`:'',
+ buttons(s){return s.step===3&&s.boil>2?'<p class="pq">Què fa la temperatura mentre l’aigua bull?</p><button class="act" data-a="q" data-v="puja">Continua pujant</button><button class="act" data-a="q" data-v="mante">Es manté a 100 °C</button><button class="act" data-a="q" data-v="baixa">Baixa</button>':''},
+ act(s,a,v){if(a==='q'){if(v==='mante')s.ans=true;else s.msg=['no','Fixa’t en el termòmetre: quan l’aigua bull, el número deixa de pujar.']}}},
+/* ===== 4. Separar ===== */
+separar:{n:'Separa la sorra de l’aigua',sub:'Filtració',goal:'Tens un vas amb aigua i sorra barrejades. Separa la sorra de l’aigua.',
+ cam:[[-.06,.44,.78],[-.06,.1,.03]],
+ steps:['Posa l’embut a l’anella del suport','Posa-hi el paper de filtre','Aboca la mescla a l’embut'],
+ hint:['Quin instrument serveix per filtrar? Arrossega’l a l’anella del suport.','Arrossega el paper de filtre dins de l’embut.','Agafa el vas amb la mescla i porta’l a prop de l’embut: s’inclinarà i la mescla caurà.'],
+ ok:[[s=>s.fun,'Correcte! L’embut serveix per filtrar.'],[s=>s.paper,'Molt bé! El paper de filtre retindrà la sorra.'],[s=>s.pour>=1,'Pràctica acabada! La sorra s’ha quedat al paper de filtre i l’aigua ha passat a l’erlenmeyer. Has separat la mescla per filtració.']],
+ init(){
+  S.SP=V(-.12,0,-.08);const st=mkStand();st.position.copy(S.SP);group.add(st);
+  S.FC=V(S.SP.x,.13,S.SP.z+.03);
+  const pf=mkFunnel();pf.position.copy(S.FC);pf.visible=false;group.add(pf);S.pf=pf;
+  const pc=mesh(new THREE.ConeGeometry(.038,.043,40,1,true),M.paper);pc.rotation.x=Math.PI;pc.position.y=.075;pc.visible=false;pf.add(pc);S.pc=pc;
+  const sd=mesh(new THREE.ConeGeometry(.03,.03,32),M.sand);sd.rotation.x=Math.PI;sd.visible=false;pf.add(sd);S.sd=sd;
+  S.er=mkErlen(M.water);S.er.position.set(S.SP.x,.01,S.SP.z+.03);group.add(S.er);S.er.userData.setL(0);
+  addD('emb',mkFunnel(),V(-.34,0,.14),{lift:.25});
+  addD('mort',mkMorter(),V(-.24,0,.2),{lift:.1});
+  addD('prov',mkProveta(),V(.2,0,.12),{lift:.06});
+  addD('paper',mkPaper(),V(-.1,.0006,.22),{lift:.25});
+  S.mx=mkBeaker(.04,.09,M.mud,.6);S.mx.add(at(cyl(.037,.037,.008,M.sand),0,.005,0));
+  addD('mix',centered(S.mx,.09),V(.07,.045,.17),{lift:.32,pour:{mouth:V(.041,.045,0),ang:1.95}});
+  Object.assign(S,{fun:false,paper:false,pour:0,acc:0});
+ },
+ pourTarget(s,k){if(k==='mix'){if(s.pour>=1)return null;return {c:V(s.FC.x,s.FC.y+.12,s.FC.z),r:.04,range:.26,block:!s.fun?['info','Primer posa l’embut a l’anella.']:!s.paper?['no','Sense paper de filtre, la sorra passaria amb l’aigua. Posa-hi el paper primer.']:null}}},
+ spawn(s,k,m,dt){if(k==='mix'){s.acc+=dt*30;while(s.acc>=1){s.acc--;emit(m.clone(),V(0,-.05,0),COL.mud,p=>{if(flat(p,s.FC)<.06&&p.y<=s.FC.y+.06){s.pour=Math.min(1,s.pour+1/150);emit(V(s.FC.x,s.FC.y,s.FC.z),V(0,0,0),COL.water,q=>q.y<=.012+.045*s.pour);return true}return p.y<=.001})}}},
+ drop(s,k){const p=s.T[k];
+  if(['emb','mort','prov'].includes(k)&&nearP(k,s.FC,.2,.2)){if(k==='emb'){s.fun=true;s.pf.visible=true;hideD('emb');return true}s.msg=['no',k==='mort'?'El morter serveix per triturar sòlids, no per filtrar.':'La proveta mesura volums, però no filtra.'];return false}
+  if(k==='paper'&&nearP(k,s.FC,.2,.2)){if(s.fun){s.paper=true;s.pc.visible=true;hideD('paper');return true}s.msg=['info','Primer posa l’embut a l’anella.'];return false}
+  return false},
+ update(s,dt){const k=s.pour;s.sd.visible=k>.02;s.sd.scale.set(k,k,k);s.sd.position.y=.053+.015*k;s.mx.userData.setF(.6*(1-k));s.er.userData.setL(.045*s.pour)},
+ buttons:()=>'',act(){}}
+};
+
+/* ----- controls i esdeveniments ----- */
+function setRay(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam)}
+const upTo=(o,f)=>{while(o&&!o.userData[f])o=o.parent;return o&&o.userData[f]};
+const classify=o=>{let t=null;for(;o;o=o.parent){if(S.knobs.includes(o))return ['knob'];if(o.userData.key)return ['drag',o.userData.key];if(o.userData.tap)t=o.userData.tap}return t?['tap',t]:null};
+const pick=()=>{for(const h of ray.intersectObjects(S.taps.concat(S.knobs,S.drags),true)){const c=classify(h.object);if(c)return c}return null};
+cv.addEventListener('pointerdown',e=>{
+  if(!S)return;setRay(e);const c=pick();if(!c)return;
+  if(c[0]==='tap'){ctl.enabled=false;cur.tap(S,c[1]);upd();return}
+  if(c[0]==='knob'){ctl.enabled=false;knob={x0:e.clientX,v0:cur.knobVal(S)};S.knobbing=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
+  const k=c[1];if(cur.locked?.(S,k))return;
+  const o=S.O[k];drag=k;S.drag=k;ctl.enabled=false;const lf=o.userData.lift,el=(cam.position.y-lf)/Math.max(.05,Math.hypot(cam.position.x-o.position.x,cam.position.z-o.position.z));
+  vmode=el<.06;dz=o.position.z;if(vmode){pl.normal.set(0,0,1);pl.constant=-o.position.z}else{pl.normal.set(0,1,0);pl.constant=-lf}
+  if(ray.ray.intersectPlane(pl,hp))off.set(o.position.x-hp.x,0,vmode?0:o.position.z-hp.z);else off.set(0,0,0);
+  raw[k]=o.position.clone();try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing';e.preventDefault();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!S)return;
+  if(knob){cur.knob(S,knob.v0+(e.clientX-knob.x0)*.5);return}
+  setRay(e);
+  if(!drag){const c=pick();cv.style.cursor=c?(c[0]==='tap'?'pointer':'grab'):'default';cur.hover?.(S,c&&c[0]==='tap'?c[1]:null);return}
+  lastRay=ray.ray.clone();
+  if(ray.ray.intersectPlane(pl,hp)){const x=clamp(hp.x+off.x,-.45,.45),z=vmode?dz:clamp(hp.z+off.z,-.26,.32);raw[drag]=V(x,S.O[drag].userData.lift,z);S.T[drag].copy(raw[drag])}
+});
+const endDrag=()=>{
+  ctl.enabled=true;if(!S)return;
+  if(knob){knob=null;S.knobbing=false;upd();return}
+  if(!drag)return;const k=drag;drag=null;S.drag=null;cv.style.cursor='default';
+  const kept=cur.drop(S,k);lastRay=null;if(!kept)goHome(k);
+  upd();
+};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+const ctl=new THREE.OrbitControls(cam,cv);
+Object.assign(ctl,{enablePan:false,enableDamping:true,dampingFactor:.08,minDistance:.18,maxDistance:1.35,minPolarAngle:.3,maxAzimuthAngle:1.1,minAzimuthAngle:-1.1});
+
+/* ----- panell ----- */
+function adv(){if(!cur.steps)return;while(S.step<cur.steps.length&&cur.ok[S.step][0](S)){S.msg=['ok',cur.ok[S.step][1]];S.step++}}
+function upd(){adv();panel()}
+function panel(){
+  if(cur.panel){$('#panel').innerHTML=cur.panel(S);return}
+  const done=S.step>=cur.steps.length;
+  $('#panel').innerHTML=`<h2>${cur.n}</h2><p class="goal">${cur.goal}</p><ol class="steps">${cur.steps.map((t,i)=>`<li class="${i<S.step?'d':i===S.step?'c':''}">${t}</li>`).join('')}</ol>${S.msg?`<div class="msg ${S.msg[0]}">${S.msg[1]}</div>`:''}${done?'':`<p class="hint">${cur.hint[S.step]}</p>`}${cur.extra?cur.extra(S):''}<div class="acts">${cur.buttons(S)}${done?'<button class="act main" data-a="next">Pràctica següent →</button>':''}<button class="act" data-a="reset">${done?'Torna a començar':'Reinicia la pràctica'}</button></div>`;
+}
+let lastPrac='pesar';const PRACS=['pesar','mesurar','escalfar','separar'];
+function sel(){const mode=PRACS.includes(curKey)?'practica':curKey;$('#tabs').innerHTML=[['explora','Explora'],['practica','Pràctiques'],['repte','Repte']].map(([k,t])=>`<button class="tab" data-m="${k}" aria-pressed="${k===mode}">${t}</button>`).join('');$('#prsel').hidden=mode!=='practica';$('#prsel').innerHTML=PRACS.map(k=>{const p=PR[k];return `<button class="pr" data-p="${k}" aria-pressed="${k===curKey}">${p.n}<small>${p.sub}</small></button>`}).join('');$('.tipc').textContent=cur.tip||'Arrossega els objectes · arrossega el fons per girar';if(typeof fitMain==='function')fitMain()}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)load(b.dataset.m==='practica'?lastPrac:b.dataset.m)});
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='reset')return load(curKey);
+  if(a==='next')return load(PRACS[(PRACS.indexOf(curKey)+1)%PRACS.length]);
+  cur.act(S,a,b.dataset.v);upd()});
+$('#prsel').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)load(b.dataset.p)});
+
+function load(k){
+  if(group){scene.remove(group);dispose(group)}
+  parts=[];drag=null;knob=null;fly=null;
+  group=new THREE.Group();scene.add(group);curKey=k;cur=PR[k];if(PRACS.includes(k))lastPrac=k;
+  S={step:0,msg:null,O:{},H:{},T:{},tilt:{},tiltT:{},yaw:{},drags:[],taps:[],knobs:[],drag:null};
+  cur.init();
+  cam.position.set(...cur.cam[0]);ctl.target.set(...cur.cam[1]);ctl.maxPolarAngle=cur.polar||1.3;ctl.update();
+  sel();upd();
+}
+
+/* ----- bucle ----- */
+const m4=new THREE.Matrix4(),qI=new THREE.Quaternion(),sv=new THREE.Vector3(),tv=new THREE.Vector3();let last=performance.now(),lastO='';
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  sim(dt);
+  ctl.update();R.render(scene,cam);drawZoom();requestAnimationFrame(frame);
+}
+const zc=new THREE.PerspectiveCamera(24,1,.005,2),lupa=$('#lupa');let R2=null;
+function drawZoom(){const z=cur&&cur.zoom&&S?cur.zoom(S):null;if(!z){if(!lupa.hidden)lupa.hidden=true;return}
+  if(lupa.hidden)lupa.hidden=false;
+  if(!R2){try{R2=new THREE.WebGLRenderer({canvas:$('#lupaCv'),antialias:true});R2.outputEncoding=THREE.sRGBEncoding;R2.setPixelRatio(Math.min(devicePixelRatio,2));R2.setSize(260,260,false)}catch(e){lupa.hidden=true;cur.zoom=null;return}}
+  zc.position.set(.004,z.y,.075);zc.lookAt(.004,z.y,0);zc.updateMatrixWorld();R2.render(scene,zc)}
+function sim(dt){
+  if(S){
+   for(const k in S.O){const o=S.O[k],ud=o.userData;let pouring=false;
+    if(S.drag===k&&ud.pour&&cur.pourTarget){const tg=cur.pourTarget(S,k),rp=raw[k];
+     if(tg&&rp){const dx=tg.c.x-rp.x,dz=tg.c.z-rp.z,dist=Math.hypot(dx,dz);
+      if(dist<(tg.range||.15)){if(tg.block)say(...tg.block);else{pouring=true;const d=dist>1e-4?[dx/dist,dz/dist]:[1,0],a=ud.pour.ang,m=ud.pour.mouth,mx=m.x*Math.cos(a)+m.y*Math.sin(a),my=-m.x*Math.sin(a)+m.y*Math.cos(a);S.yaw[k]=Math.atan2(-d[1],d[0]);S.T[k].set(tg.c.x-d[0]*mx,tg.c.y+.035-my,tg.c.z-d[1]*mx)}}
+      else if(S.T[k].distanceTo(rp)>1e-6)S.T[k].copy(rp)}}
+    S.tiltT[k]=pouring?ud.pour.ang:0;
+    o.position.lerp(S.T[k],Math.min(1,dt*14));
+    if(ud.pour){S.tilt[k]+=(S.tiltT[k]-S.tilt[k])*Math.min(1,dt*8);o.rotation.set(0,S.yaw[k],-S.tilt[k]);if(pouring&&S.tilt[k]>ud.pour.ang*.85){o.updateMatrixWorld(true);cur.spawn(S,k,o.localToWorld(ud.pour.mouth.clone()),dt)}}
+    else if(ud.rest){if(S.drag===k||cur.upright?.(S,k))o.rotation.set(0,0,0);else o.rotation.copy(ud.rest)}
+   }
+   if(cur.update(S,dt))upd();
+   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.v.y-=p.g*dt;p.p.addScaledVector(p.v,dt);if(p.land(p.p))parts.splice(i,1)}
+   let n=0;for(const p of parts){m4.compose(p.p,qI,sv.setScalar(p.s));pm.setMatrixAt(n,m4);pm.setColorAt(n,p.c);n++}
+   pm.count=n;pm.instanceMatrix.needsUpdate=true;if(pm.instanceColor)pm.instanceColor.needsUpdate=true;
+   const ov=cur.overlay?cur.overlay(S):'';if(ov!==lastO){lastO=ov;ovl.textContent=ov;ovl.hidden=!ov}
+   const cp=cur.caption?cur.caption(S):'';if(cp!==lastC){lastC=cp;capbar.textContent=cp;capbar.hidden=!cp}
+  }
+  if(fly){fly.k=Math.min(1,fly.k+dt/1.2);const e=fly.k<.5?2*fly.k*fly.k:1-(-2*fly.k+2)**2/2;cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(fly.k>=1)fly=null}
+}
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(fit);ro.observe(view);fit();
+const mainEl=document.querySelector('main');const fitMain=()=>{if(innerWidth<=900){mainEl.style.removeProperty('--mh');return}const t=mainEl.getBoundingClientRect().top+scrollY;mainEl.style.setProperty('--mh',Math.max(220,innerHeight-t-16)+'px')};addEventListener('resize',fitMain);
+const h0=location.hash.slice(1);load(PR[h0]?h0:'explora');
+const homeEl=$('#home'),hCover=$('#hCover'),hMenu=$('#hMenu');
+const showHome=menu=>{hCover.hidden=!!menu;hMenu.hidden=!menu;homeEl.hidden=false;homeEl.scrollTop=0;if(!menu)$('#hGo').focus()};
+$('#hGo').onclick=()=>showHome(true);
+hMenu.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;homeEl.hidden=true;const m=b.dataset.h;load(m==='practica'?lastPrac:m);fitMain()});
+$('#homeb').onclick=()=>showHome(true);
+if(PR[h0])homeEl.hidden=true;
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{fitMain();if(curKey==='pesar')S.bal.draw(PR.pesar.net(S),true)});
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
