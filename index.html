@@ -631,11 +631,16 @@ async function makeCert(name,grup,score){
  return c;
 }
 function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';s.onload=()=>window.jspdf?ok(window.jspdf):ko();s.onerror=ko;document.head.appendChild(s)})}
+let dlP=null;const getDL=()=>dlP||(dlP=(window.claude&&typeof window.claude.use==='function')?Promise.race([window.claude.use('downloads').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]):Promise.resolve(null));
 async function downloadCert(){
  const fn='certificat-laboratori-'+(Q.name||'alumne').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
- try{const {jsPDF}=await loadJsPDF();const p=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});p.setProperties({title:'Certificat del Laboratori de materials'});p.addImage(Q.cert,'JPEG',0,0,297,210);p.save(fn+'.pdf');return true}
- catch(e){const a=document.createElement('a');a.href=Q.cert;a.download=fn+'.jpg';document.body.appendChild(a);a.click();a.remove();return false}
+ const dl=await getDL();
+ try{const {jsPDF}=await loadJsPDF();const p=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});p.setProperties({title:'Certificat del Laboratori de materials'});p.addImage(Q.cert,'JPEG',0,0,297,210);
+  if(dl){try{await dl.save({filename:fn+'.pdf',data:p.output('blob')});return 'ok'}catch(e){return e&&e.code==='declined'?'declined':'fail'}}
+  p.save(fn+'.pdf');return 'ok'}
+ catch(e){if(dl)return 'fail';const a=document.createElement('a');a.href=Q.cert;a.download=fn+'.jpg';document.body.appendChild(a);a.click();a.remove();return 'img'}
 }
+
 
 const PR={
 /* ===== Explora ===== */
@@ -719,9 +724,9 @@ repte:{n:'Repte',tip:'Toca l’instrument correcte',cam:[[0,.4,.75],[0,.08,0]],
   return h;
  },
  act(s,a,v){
-  if(a==='cert'){const n=($('#cNom')||{}).value||'',g=($('#cGrup')||{}).value||'';Q.name=n.trim().replace(/\s+/g,' ');Q.grup=g.trim();if(Q.name.length<2){Q.err='Escriu el teu nom i cognoms.';load('repte');return}Q.err='';makeCert(Q.name,Q.grup,Q.score).then(c=>{Q.cert=c.toDataURL('image/jpeg',.9);if(curKey==='repte')load('repte')});return}
+  if(a==='cert'){const n=($('#cNom')||{}).value||'',g=($('#cGrup')||{}).value||'';Q.name=n.trim().replace(/\s+/g,' ');Q.grup=g.trim();if(Q.name.length<2){Q.err='Escriu el teu nom i cognoms.';load('repte');return}Q.err='';getDL();makeCert(Q.name,Q.grup,Q.score).then(c=>{Q.cert=c.toDataURL('image/jpeg',.9);if(curKey==='repte')load('repte')});return}
   if(a==='recert'){Q.cert=null;Q.pdfMsg=''}
-  if(a==='pdf'){downloadCert().then(ok=>{Q.pdfMsg=ok?'Fet! Busca el PDF a la carpeta de baixades.':'No s’ha pogut crear el PDF: s’ha baixat el certificat com a imatge.';if(curKey==='repte')load('repte')});return}
+  if(a==='pdf'){downloadCert().then(r=>{Q.pdfMsg={ok:'Fet! Busca el PDF a la carpeta de baixades.',img:'No s’ha pogut crear el PDF: s’ha baixat el certificat com a imatge.',declined:'No s’ha desat el PDF. Torna a prémer el botó quan vulguis.',fail:'No s’ha pogut desar el PDF aquí. Prova-ho una altra vegada.'}[r];if(curKey==='repte')load('repte')});return}
   if(a==='ans')this.answer(v);
   if(a==='nextq'){Q.ans=null;Q.i++;if(Q.i>=10){Q.done=true;try{const b=+localStorage.getItem('lab3d-millor')||0;if(Q.score>b)localStorage.setItem('lab3d-millor',Q.score)}catch(e){}}}
   if(a==='again'){newQuiz()}
