@@ -107,6 +107,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;a
 .homeb{background:transparent;border:2px solid #3b5160;color:#fff;border-radius:10px;padding:2px 12px;font-weight:700;cursor:pointer;align-self:center}
 .homeb:hover{border-color:#fff}
 @media(max-width:700px){.mgrid{grid-template-columns:1fr;gap:14px}.mcard .ph{height:120px}}
+.cert{margin:10px 0;padding:12px;border:2px solid var(--acc);border-radius:14px;background:color-mix(in srgb,var(--acc) 7%,var(--bg))}.cert img{display:block;width:100%;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);margin-bottom:8px}.cert .acts{display:grid;grid-template-columns:1fr auto;gap:6px}.cert .acts:only-of-type{grid-template-columns:1fr}.fl{display:block;font-size:14px;font-weight:500;margin:8px 0}.fl input{display:block;width:100%;margin-top:3px;font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--edge);border-radius:10px;background:var(--bg);color:var(--ink)}.fl input:focus{outline:none;border-color:var(--acc)}
 [hidden]{display:none!important}
 @media(min-width:901px){main{height:var(--mh,620px);align-items:stretch}main>.lc{display:flex;flex-direction:column;min-height:0}main>.lc .view{flex:1;aspect-ratio:auto;min-height:170px}main>.rc{min-height:0;overflow:auto;padding-right:6px}main>.rc .note{display:none}main>.rc .panel h2{font-size:23px}main>.rc .goal{font-size:15px;margin-bottom:8px}main>.rc .steps{margin-bottom:10px;gap:2px}main>.rc .hint{padding:8px 12px;margin-bottom:8px}main>.rc .msg{padding:8px 12px;margin-bottom:8px}main>.rc .act{min-height:44px;padding:8px 14px}main>.rc .act.cat{padding-top:6px;padding-bottom:6px}main>.rc .act.cat small{font-size:13px}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
@@ -591,6 +592,51 @@ pinces:{dur:8.5,cam:[[.07,.24,.44],[.07,.14,0]],cap:[[0,'Les pinces serveixen pe
   a.g.position.x=mix(mix(-.06,-.16,u),-.06,sl)+.12*mv;a.g.position.y=mix(a.gy,.1,u)+.13*lf;
   a.tb.position.set(.05+.12*mv,.25*(1-kk(t,0,.9))+.13*lf,0);a.bn.userData.set(t>4.6,100,t)}}
 };
+/* ===== Certificat del repte ===== */
+const PASS=7,MESOS=['de gener','de febrer','de març','d’abril','de maig','de juny','de juliol','d’agost','de setembre','d’octubre','de novembre','de desembre'];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+async function makeCert(name,grup,score){
+ const W=2480,H=1754,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ try{await document.fonts.load('700 80px Lexend');await document.fonts.load('400 40px Lexend')}catch(e){}
+ const F=(w,s)=>x.font=`${w} ${s}px Lexend, system-ui, sans-serif`,C=(t,y)=>x.fillText(t,W/2,y);
+ x.fillStyle='#fffdf6';x.fillRect(0,0,W,H);
+ x.fillStyle='#1b2a33';x.fillRect(0,0,W,46);x.fillRect(0,H-46,W,46);x.fillRect(0,0,46,H);x.fillRect(W-46,0,46,H);
+ x.strokeStyle='#ff6a13';x.lineWidth=8;x.strokeRect(86,86,W-172,H-172);x.strokeStyle='#d9e3ea';x.lineWidth=3;x.strokeRect(110,110,W-220,H-220);
+ // tiles watermark
+ x.strokeStyle='rgba(27,42,51,.045)';x.lineWidth=3;for(let gx=110;gx<W-110;gx+=120){x.beginPath();x.moveTo(gx,110);x.lineTo(gx,H-110);x.stroke()}for(let gy=110;gy<H-110;gy+=120){x.beginPath();x.moveTo(110,gy);x.lineTo(W-110,gy);x.stroke()}
+ x.textAlign='center';x.textBaseline='alphabetic';
+ x.fillStyle='#ff6a13';F(700,40);x.letterSpacing='10px';C('LABORATORI DE MATERIALS · 1r D’ESO',250);x.letterSpacing='0px';
+ x.fillStyle='#1b2a33';F(700,170);C('Certificat',430);
+ x.fillStyle='#4b5d69';F(400,54);C('de superació del Repte del laboratori',520);
+ F(400,46);C('Es fa constar que',650);
+ let s=150;F(700,s);while(x.measureText(name).width>W-700&&s>70){s-=6;F(700,s)}x.fillStyle='#14212b';C(name,800);
+ const nw=Math.min(W-600,Math.max(900,x.measureText(name).width+120));x.strokeStyle='#ff6a13';x.lineWidth=6;x.beginPath();x.moveTo(W/2-nw/2,840);x.lineTo(W/2+nw/2,840);x.stroke();
+ x.fillStyle='#4b5d69';F(400,46);if(grup)C('Grup: '+grup,910);
+ x.fillStyle='#14212b';F(400,52);C('ha superat el Repte del Laboratori de materials',grup?1010:980);C('i sap reconèixer els instruments bàsics del laboratori.',grup?1080:1050);
+ // instruments
+ const ids=['erlen','proveta','vas','bunsen','balanca'],R=88,yC=1290;const imgs=await Promise.all(ids.map(i=>loadImg('fotos/'+i+'.jpg')));
+ imgs.forEach((im,k)=>{const cx=W/2+(k-2)*250;x.save();x.beginPath();x.arc(cx,yC,R,0,7);x.fillStyle='#fff';x.fill();x.clip();if(im){const sc=Math.max(2*R/im.width,2*R/im.height);x.drawImage(im,cx-im.width*sc/2,yC-im.height*sc/2,im.width*sc,im.height*sc)}x.restore();x.beginPath();x.arc(cx,yC,R,0,7);x.strokeStyle='#1b2a33';x.lineWidth=6;x.stroke()});
+ // segell
+ const sx=W-470,sy=1250,lvl=score>=10?'EXCEL·LENT':score>=9?'EXPERT':'SUPERAT';
+ x.fillStyle='#ff6a13';[[-1],[1]].forEach(([d])=>{x.beginPath();x.moveTo(sx+d*40,sy+80);x.lineTo(sx+d*95,sy+250);x.lineTo(sx+d*55,sy+220);x.lineTo(sx+d*20,sy+260);x.lineTo(sx-d*10,sy+90);x.fill()});
+ x.beginPath();for(let i=0;i<48;i++){const a=i/48*Math.PI*2,r=i%2?150:166;x.lineTo(sx+r*Math.cos(a),sy+r*Math.sin(a))}x.closePath();x.fillStyle='#ff6a13';x.fill();
+ x.beginPath();x.arc(sx,sy,128,0,7);x.fillStyle='#1b2a33';x.fill();x.beginPath();x.arc(sx,sy,112,0,7);x.strokeStyle='#ffb27f';x.lineWidth=4;x.stroke();
+ x.fillStyle='#fff';F(700,lvl.length>8?30:38);x.fillText(lvl,sx,sy-26);F(700,76);x.fillText(score+'/10',sx,sy+56);
+ // peu
+ const d=new Date(),dt=d.getDate()+' '+MESOS[d.getMonth()]+' de '+d.getFullYear();
+ x.textAlign='left';x.fillStyle='#4b5d69';F(400,40);x.fillText('Data',300,1540);x.fillStyle='#14212b';F(700,46);x.fillText(dt,300,1600);
+ x.fillStyle='#4b5d69';F(400,40);x.fillText('Encerts',300,1250);x.fillStyle='#14212b';F(700,46);x.fillText(score+' de 10',300,1310);
+ x.textAlign='center';x.strokeStyle='#4b5d69';x.lineWidth=3;x.beginPath();x.moveTo(W-760,1590);x.lineTo(W-260,1590);x.stroke();x.fillStyle='#4b5d69';F(400,36);x.fillText('Signatura del professorat',W-510,1640);
+ return c;
+}
+function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';s.onload=()=>window.jspdf?ok(window.jspdf):ko();s.onerror=ko;document.head.appendChild(s)})}
+async function downloadCert(){
+ const fn='certificat-laboratori-'+(Q.name||'alumne').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
+ try{const {jsPDF}=await loadJsPDF();const p=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});p.setProperties({title:'Certificat del Laboratori de materials'});p.addImage(Q.cert,'JPEG',0,0,297,210);p.save(fn+'.pdf');return true}
+ catch(e){const a=document.createElement('a');a.href=Q.cert;a.download=fn+'.jpg';document.body.appendChild(a);a.click();a.remove();return false}
+}
+
 const PR={
 /* ===== Explora ===== */
 explora:{n:'Explora',tip:'Toca un grup per veure’n els instruments',cam:[[0,.62,.72],[0,.03,.03]],polar:1.35,
@@ -663,7 +709,8 @@ repte:{n:'Repte',tip:'Toca l’instrument correcte',cam:[[0,.4,.75],[0,.08,0]],
  tap(s,id){const q=Q.qs[Q.i];if(!q||q.t!=='us'||Q.ans!==null||!IB[id])return;this.answer(id);load('repte')},
  update(s,dt){if(s.spin)s.spin.rotation.y+=dt*.7;if(Q&&!Q.done&&Q.ans!==null&&Q.qs[Q.i].t==='us'){const w=s.items[Q.qs[Q.i].id];w.position.y+=(.03-w.position.y)*Math.min(1,dt*5)}},
  panel(s){
-  if(Q.done){let best=0;try{best=+localStorage.getItem('lab3d-millor')||0}catch(e){}const sc=Q.score,m=sc>=9?'Ets un expert del laboratori!':sc>=6?'Molt bé! Repassa els que has fallat a l’apartat Explora.':'Torna a l’apartat Explora i prova-ho de nou.';return `<h2>Repte acabat</h2><p class="goal">Has encertat</p><div class="big">${sc} / 10</div><p>${m}</p><p class="goal">Millor puntuació: ${Math.max(best,sc)} / 10</p><div class="acts"><button class="act main" data-a="again">Torna-hi</button></div>`}
+  if(Q.done){let best=0;try{best=+localStorage.getItem('lab3d-millor')||0}catch(e){}const sc=Q.score,m=sc>=9?'Ets un expert del laboratori!':sc>=6?'Molt bé! Repassa els que has fallat a l’apartat Explora.':'Torna a l’apartat Explora i prova-ho de nou.';let c='';if(sc>=PASS){c=Q.cert?`<div class="cert"><div class="acts"><button class="act main" data-a="pdf">⬇ Descarrega el certificat (PDF)</button><button class="act" data-a="recert">Canvia el nom</button></div>${Q.pdfMsg?`<div class="msg info" style="margin:6px 0 0">${Q.pdfMsg}</div>`:''}<p class="goal" style="margin:6px 0">Desa el PDF i envia’l al teu professor o professora.</p><img src="${Q.cert}" alt="El teu certificat"></div>`:`<div class="cert"><h3 style="margin-top:4px">🏅 Has superat el repte! Aconsegueix el teu certificat</h3><label class="fl">Nom i cognoms<input id="cNom" maxlength="60" autocomplete="name" value="${esc(Q.name||'')}"></label><label class="fl">Grup (opcional)<input id="cGrup" maxlength="20" value="${esc(Q.grup||'')}"></label>${Q.err?`<div class="msg no">${Q.err}</div>`:''}<div class="acts"><button class="act main" data-a="cert">Crea el meu certificat</button></div></div>`}else c=`<p class="goal">Amb ${PASS} encerts o més aconsegueixes el certificat.</p>`;
+   return `<h2>Repte acabat</h2><p class="goal">Has encertat</p><div class="big"${sc>=PASS?' style="font-size:52px;margin:2px 0 6px"':''}>${sc} / 10</div><p>${m}</p>${c}<p class="goal">Millor puntuació: ${Math.max(best,sc)} / 10</p><div class="acts"><button class="act${sc>=PASS?'':' main'}" data-a="again">Torna-hi</button></div>`}
   const q=Q.qs[Q.i],o=IB[q.id],a=Q.ans,good=a===q.id;
   let h=`<p class="goal">Pregunta ${Q.i+1} de 10 · Encerts: ${Q.score}</p><div class="bar"><i style="width:${(Q.i+(a!==null))*10}%"></i></div>`;
   if(q.t==='us')h+=`<h2>Quin instrument faries servir per ${o.q}?</h2><p class="hint">${a===null?'Toca l’instrument correcte a la taula. Pots girar la vista per veure’ls millor.':'Ara pots veure el nom de cada instrument.'}</p>`;
@@ -672,9 +719,12 @@ repte:{n:'Repte',tip:'Toca l’instrument correcte',cam:[[0,.4,.75],[0,.08,0]],
   return h;
  },
  act(s,a,v){
+  if(a==='cert'){const n=($('#cNom')||{}).value||'',g=($('#cGrup')||{}).value||'';Q.name=n.trim().replace(/\s+/g,' ');Q.grup=g.trim();if(Q.name.length<2){Q.err='Escriu el teu nom i cognoms.';load('repte');return}Q.err='';makeCert(Q.name,Q.grup,Q.score).then(c=>{Q.cert=c.toDataURL('image/jpeg',.9);if(curKey==='repte')load('repte')});return}
+  if(a==='recert'){Q.cert=null;Q.pdfMsg=''}
+  if(a==='pdf'){downloadCert().then(ok=>{Q.pdfMsg=ok?'Fet! Busca el PDF a la carpeta de baixades.':'No s’ha pogut crear el PDF: s’ha baixat el certificat com a imatge.';if(curKey==='repte')load('repte')});return}
   if(a==='ans')this.answer(v);
   if(a==='nextq'){Q.ans=null;Q.i++;if(Q.i>=10){Q.done=true;try{const b=+localStorage.getItem('lab3d-millor')||0;if(Q.score>b)localStorage.setItem('lab3d-millor',Q.score)}catch(e){}}}
-  if(a==='again')newQuiz();
+  if(a==='again'){newQuiz()}
   load('repte');
  }},
 /* ===== 1. Pesar sal ===== */
